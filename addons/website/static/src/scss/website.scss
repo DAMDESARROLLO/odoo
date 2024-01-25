@@ -70,6 +70,11 @@ $-seen-urls: ();
         $i: $i + 1;
     }
 
+    // Global border radius values
+    @include print-variable('border-radius-sm', $border-radius-sm);
+    @include print-variable('border-radius', $border-radius);
+    @include print-variable('border-radius-lg', $border-radius-lg);
+
     // Note: font-size are not needed as already added by web_editor for the
     // font-size dropdown
     @include print-variable('paragraph-margin-top', $paragraph-margin-top);
@@ -711,6 +716,23 @@ font[class*='bg-'] {
         &.btn-lg { @include button-size(.6rem, 1.8rem, $font-size-lg, 30px); }
         &.btn-sm { @include button-size(.3rem, .9rem, $font-size-sm, 30px); }
         &.btn-xs { @include button-size(.15rem, .45rem, ($font-size-base * .75), 30px); }
+    }
+}
+
+// Input group
+.input-group {
+    button.btn {
+        border-radius: $input-border-radius;
+    }
+    &-sm {
+        button.btn {
+            border-radius: $input-border-radius-sm;
+        }
+    }
+    &-lg {
+        button.btn {
+            border-radius: $input-border-radius-lg;
+        }
     }
 }
 
