@@ -4,10 +4,6 @@ from . import models
 from . import wizards
 from . import demo
 
-import logging
-
-_logger = logging.getLogger(__name__)
-
 
 def _l10n_ar_wth_post_init(env):
     """ Existing companies that have the Argentinean Chart of Accounts set """
