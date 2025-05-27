@@ -2,9 +2,8 @@
 <templates xml:space="preserve">
 
 <t t-name="website.GoogleMapsDescription">
-    <div class="description">
-        <font>Visit us:</font>
-        <span>Our office is located in the northeast of Brussels. TEL (555) 432 2365</span>
+    <div class="description o_not_editable">
+        Visit us: Our office is located in the northeast of Brussels. TEL (555) 432 2365
     </div>
 </t>
 
@@ -70,7 +69,10 @@
         <BuilderNumberInput dataAttributeAction="'mapZoom'" default="12" step="1" min="0" max="22"/>
     </BuilderRow>
     <BuilderRow label.translate="Description" preview="false">
-        <BuilderCheckbox action="'showDescription'"/>
+        <BuilderCheckbox id="'google_maps_description'" action="'showDescription'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Description Text" level="1" t-if="isActiveItem('google_maps_description')">
+        <BuilderTextInput action="'mapDescriptionTextValue'"/>
     </BuilderRow>
 </t>
 
