@@ -16,7 +16,13 @@
         width: 100%;
         object-fit: cover;
 
-        &[data-shape] {
+        // If a shape is applied, we normally want to see the whole image
+        // without cropping so use contain instead of cover.
+        // Exception: "geo_square" (web_editor/geometric/geo_square).
+        // This shape is not shown in the shape options. it is intentionally
+        // injected only when a hover effect is applied. To remove side gaps
+        // inside the container, the image must fully cover so we use cover here.
+        &[data-shape]:not([data-shape="web_editor/geometric/geo_square"]) {
             object-fit: contain;
         }
     }
