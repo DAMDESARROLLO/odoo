@@ -1,3 +1,4 @@
+import { BaseOptionComponent } from "@html_builder/core/utils";
 import { CropImageAction } from "@html_builder/plugins/image/image_tool_option_plugin";
 import { IMAGE_TOOL } from "@html_builder/utils/option_sequence";
 import { Plugin } from "@html_editor/plugin";
@@ -6,6 +7,11 @@ import { withSequence } from "@html_editor/utils/resource";
 import { MassMailingImageToolOption } from "@mass_mailing/builder/options/image_tool_option";
 import { registry } from "@web/core/registry";
 import { patch } from "@web/core/utils/patch";
+
+export class FontAwesomeOption extends BaseOptionComponent {
+    static template = "mass_mailing.FontAwesomeOption";
+    static selector = "span.fa, i.fa";
+}
 
 class ImageToolOptionPlugin extends Plugin {
     static id = "mass_mailing.ImageToolOption";
@@ -29,12 +35,7 @@ class ImageToolOptionPlugin extends Plugin {
                 value: MassMailingImageToolOption,
             },
         ],
-        builder_options: [
-            withSequence(IMAGE_TOOL, {
-                template: "mass_mailing.FontAwesomeOption",
-                selector: "span.fa, i.fa",
-            }),
-        ],
+        builder_options: [withSequence(IMAGE_TOOL, FontAwesomeOption)],
     };
 }
 

@@ -4,7 +4,7 @@ import { withSequence } from "@html_editor/utils/resource";
 import { BuilderAction } from "@html_builder/core/builder_action";
 import { after } from "@html_builder/utils/option_sequence";
 import { WEBSITE_BACKGROUND_OPTIONS } from "@website/builder/option_sequence";
-
+import { BaseOptionComponent } from "@html_builder/core/utils";
 
 // TODO this should not be needed: the interaction of this snippet heavily
 // relies on the size of its inner elements: it should restart on any change
@@ -18,7 +18,7 @@ class RestartInteraction extends BuilderAction {
     static dependencies = ["edit_interaction"];
 
     apply({ editingElement, value, params }) {
-        const snippetEl = editingElement.closest('.s_announcement_scroll');
+        const snippetEl = editingElement.closest(".s_announcement_scroll");
         this.dependencies.edit_interaction.restartInteractions(snippetEl);
     }
 }
@@ -34,20 +34,22 @@ class SetItemTextAction extends BuilderAction {
         editingElement.textContent = value;
 
         // TODO. See ANNOUNCEMENT_SCROLL_INTERACTION_RESTART.
-        const snippetEl = editingElement.closest('.s_announcement_scroll');
+        const snippetEl = editingElement.closest(".s_announcement_scroll");
         this.dependencies.edit_interaction.restartInteractions(snippetEl);
     }
 }
 
+export class AnnouncementScrollOption extends BaseOptionComponent {
+    static template = "website.AnnouncementScrollOption";
+    static selector = "section.s_announcement_scroll";
+}
+
 export class AnnouncementScrollOptionPlugin extends Plugin {
     static id = "announcementScrollOptionPlugin";
-    selector = "section.s_announcement_scroll";
+    selector = AnnouncementScrollOption.selector;
     resources = {
         builder_options: [
-            withSequence(after(WEBSITE_BACKGROUND_OPTIONS), {
-                template: "website.AnnouncementScrollOption",
-                selector: this.selector,
-            }),
+            withSequence(after(WEBSITE_BACKGROUND_OPTIONS), AnnouncementScrollOption),
         ],
         builder_actions: {
             RestartInteraction,
@@ -56,5 +58,6 @@ export class AnnouncementScrollOptionPlugin extends Plugin {
     };
 }
 
-registry.category("website-plugins")
+registry
+    .category("website-plugins")
     .add(AnnouncementScrollOptionPlugin.id, AnnouncementScrollOptionPlugin);
