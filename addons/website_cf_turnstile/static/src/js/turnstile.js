@@ -72,11 +72,25 @@ export const turnStile = {
     },
 
     /**
+     * Remove spinner if any and enable the button
+     */
+    cleanSpinner: function (button) {
+        const spinner = button?.querySelector("i.turnstile-spinner");
+        if (spinner) {
+            button.disabled = false;
+            button.classList.remove("disabled");
+            spinner.remove();
+        }
+    },
+
+    /**
      * @override
      * Discard all library changes to reset the state of the Html.
      */
     destroy: function () {
         this.cleanTurnstile();
+        const button = this.el.querySelector(".s_website_form_send, .o_website_form_send, button[type='submit']");
+        this.cleanSpinner(button);
         this._super(...arguments);
     },
 
@@ -140,6 +154,7 @@ const signupTurnStile = {
             return;
         }
         const button = this.el.querySelector('button[type="submit"]');
+        this.cleanSpinner(button);
         this.addSpinner(button);
         this.cleanTurnstile();
         const turnstileNodes = this.addTurnstile(this.action);
@@ -161,6 +176,7 @@ publicWidget.registry.s_website_form.include({
         }
         if (session.turnstile_site_key) {
             const button = this.el.querySelector(".s_website_form_send, .o_website_form_send");
+            this.cleanSpinner(button);
             this.addSpinner(button);
             this.cleanTurnstile();
             const turnstileNodes = this.addTurnstile("website_form");
