@@ -17,6 +17,22 @@ def _get_headers(filename, filetype, content):
     ]
 
 
+def rename_duplicates(docs):
+    seen = {}
+    for doc in docs:
+        name = doc["filename"]
+        if name not in seen:
+            seen[name] = 0
+        else:
+            seen[name] += 1
+            base, *ext = name.rsplit('.', 1)
+            name = f"{base} ({seen[name]})" + f".{ext[0]}" if ext else ""
+            doc["filename"] = name
+            seen[name] = 0
+
+    return docs
+
+
 def _build_zip_from_data(docs_data):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED) as zipfile_obj:
@@ -61,7 +77,22 @@ class AccountDocumentDownloadController(http.Controller):
             doc_data = docs_data[0]
             headers = _get_headers(doc_data['filename'], doc_data['filetype'], doc_data['content'])
             return request.make_response(doc_data['content'], headers)
-        elif len(docs_data) > 1:
+        if len(docs_data) > 1:
             zip_content = _build_zip_from_data(docs_data)
             headers = _get_headers(_('invoices') + '.zip', 'zip', zip_content)
+            return request.make_response(zip_content, headers)
+
+    @http.route('/account/download_move_attachments/<models("account.move"):moves>', type='http', auth='user')
+    def _get_move_attachments(self, moves):
+        docs_data = []
+        for move in moves:
+            if move.move_type in ('in_invoice', 'in_refund', 'in_receipt'):
+                if attachment := move.message_main_attachment_id:
+                    docs_data.append({'filename': attachment.name, 'filetype': attachment.mimetype, 'content': attachment.raw})
+            else:
+                docs_data += move._get_invoice_legal_documents_all() or []
+        if docs_data:
+            docs_data = rename_duplicates(docs_data)
+            zip_content = _build_zip_from_data(docs_data)
+            headers = _get_headers(request.env._("Invoices") + '.zip', 'zip', zip_content)
             return request.make_response(zip_content, headers)
