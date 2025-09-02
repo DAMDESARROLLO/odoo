@@ -11,6 +11,7 @@
             <rng:optional><rng:attribute name="string" /></rng:optional>
             <rng:optional><rng:attribute name="date_start" /></rng:optional>
             <rng:optional><rng:attribute name="date_stop" /></rng:optional>
+            <rng:optional><rng:attribute name="open_date_stop" /></rng:optional>
             <rng:optional><rng:attribute name="all_day" /></rng:optional>
             <rng:optional><rng:attribute name="aggregate" /></rng:optional>
             <rng:optional><rng:attribute name="form_view_id" /></rng:optional>
