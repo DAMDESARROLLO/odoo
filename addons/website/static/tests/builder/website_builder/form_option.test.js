@@ -368,3 +368,40 @@ test("Changing max files number option updates file input 'multiple' attribute",
     expect(":iframe input[type=file]").toHaveAttribute("data-max-files-number", "1");
     expect(":iframe input[type=file]").not.toHaveAttribute("multiple");
 });
+
+test("Check other input field is visible", async () => {
+    onRpc("get_authorized_fields", () => ({}));
+    const { getEditor } = await setupWebsiteBuilder(
+        `<section class="s_website_form"><form data-model_name="mail.mail">
+            <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_custom" data-type="many2one">
+                <div class="row s_col_no_resize s_col_no_bgcolor">
+                    <label class="col-form-label col-sm-auto s_website_form_label" for="ozp7022vqhe">
+                        <span class="s_website_form_label_content">Selection Field</span>
+                    </label>
+                    <div class="col-sm">
+                        <select class="form-select s_website_form_input" name="Phone Number" id="ozp7022vqhe">
+                            <option id="ozp7022vqhe0" value="Option 1">Option 1</option>
+                            <option id="ozp7022vqhe1" value="Option 2">Option 2</option>
+                            <option id="ozp7022vqhe2" value="Option 3">Option 3</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="s_website_form_submit">
+                <div class="s_website_form_label"/>
+                <a>Submit</a>
+            </div>
+        </form></section>`
+    );
+    getEditor();
+    expect(":iframe select option").toHaveCount(3);
+    await contains(":iframe .s_website_form_field[data-type='many2one'").click();
+    await contains(
+        "[data-container-title='Field'] [data-label='Add Other'] [data-action-id='addOtherOption'] input"
+    ).click();
+    expect(".o_we_table_wrapper tr").toHaveCount(4);
+    await contains("[data-container-title='Field'] [data-label='Placeholder'] input").edit(
+        "Other input placeholder"
+    );
+    expect(":iframe .o_other_input").toHaveAttribute("placeholder", "Other input placeholder");
+});
