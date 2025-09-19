@@ -379,6 +379,7 @@ class TestCalendar(SavepointCaseWithUserDemo):
         Check that mail are sent to the added attendees on event edit
         Check that mail are NOT sent to the attendees when the event date is past
         Check that mail have extra attachement added by the user
+        Check that the email_from of the sent email is correct
         """
 
         def _test_one_mail_per_attendee(self, partners):
@@ -400,6 +401,17 @@ class TestCalendar(SavepointCaseWithUserDemo):
                 if checksums:
                     self.assertEqual(extra_attachments.mapped('checksum'), checksums)
 
+        def _test_email_from(self, partners, expected_email_from, event):
+            # check that event emails use the expected email_from
+            for partner in partners:
+                mails = self.env['mail.message'].sudo().search([
+                    ('notified_partner_ids', 'in', partner.id),
+                    ('model', '=', event._name),
+                    ('res_id', '=', event.id),
+                ])
+                for mail in mails:
+                    self.assertEqual(mail.email_from, expected_email_from)
+
         attachments = self.env['ir.attachment'].create([{
             'datas': base64.b64encode(bytes("Event Attachment", 'utf-8')),
             'name': 'fileText_attachment.txt',
@@ -409,7 +421,8 @@ class TestCalendar(SavepointCaseWithUserDemo):
             'name': 'fileText_attachment_2.txt',
             'mimetype': 'text/plain'
         }])
-        self.env.ref('calendar.calendar_template_meeting_invitation').attachment_ids = attachments
+        template = self.env.ref('calendar.calendar_template_meeting_invitation')
+        template.attachment_ids = attachments
 
         partners = [
             self.env['res.partner'].create({'name': 'testuser0', 'email': u'bob@example.com'}),
@@ -429,6 +442,8 @@ class TestCalendar(SavepointCaseWithUserDemo):
         # every partner should have 1 mail sent
         _test_one_mail_per_attendee(self, partners)
         _test_emails_has_attachment(self, partners, checksums=[attachments[0].checksum])
+        # check that sent emails use the template's email_from: organizer's email or current user's email
+        _test_email_from(self, partners, expected_email_from=m.user_id.partner_id.email_formatted, event=m)
 
         # adding more partners to the event
         partners.extend([
@@ -458,6 +473,9 @@ class TestCalendar(SavepointCaseWithUserDemo):
         # no more email should be sent
         _test_one_mail_per_attendee(self, partners)
 
+        # test that emails for a public-user-created event include the template's attachments
+        # and that the emails use the overridden template's email_from
+        template.email_from = '"XYZ" <xyz@example.com>'
         partner_staff, new_partner = self.env['res.partner'].create([{
             'name': 'partner_staff',
             'email': 'partner_staff@example.com',
@@ -465,7 +483,7 @@ class TestCalendar(SavepointCaseWithUserDemo):
             'name': 'partner_created_on_the_spot_by_the_appointment_form',
             'email': 'partner_created_on_the_spot_by_the_appointment_form@example.com',
         }])
-        self.CalendarEvent.with_user(self.env.ref('base.public_user')).sudo().create({
+        event_2 = self.CalendarEvent.with_user(self.env.ref('base.public_user')).sudo().create({
             'name': "publicUserEvent",
             'partner_ids': [(6, False, [partner_staff.id, new_partner.id])],
             'start': "2023-10-06 12:00:00",
@@ -474,6 +492,17 @@ class TestCalendar(SavepointCaseWithUserDemo):
         _test_emails_has_attachment(
             self, partners=[partner_staff, new_partner], attachments_names=[a.name for a in attachments], checksums=attachments.mapped('checksum')
         )
+        _test_email_from(self, [partner_staff, new_partner], expected_email_from='"XYZ" <xyz@example.com>', event=event_2)
+
+        # test that sent emails use the computed fallback sender when template's email_from is False
+        template.email_from = False
+        event_3 = self.CalendarEvent.create({
+            'name': "mailTest3",
+            'partner_ids': [(6, False, [partners[0].id])],
+            'start': "2023-10-08 08:00:00",
+            'stop': "2023-10-08 09:00:00",
+        })
+        _test_email_from(self, [partners[0]], expected_email_from=event_3.user_id.email_formatted, event=event_3)
 
     def test_event_creation_internal_user_invitation_ics(self):
         """ Check that internal user can read invitation.ics attachment """
