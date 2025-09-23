@@ -1091,3 +1091,6 @@ registry.category("web_tour.tours").add("test_combo_synchronisation", {
             },
         ].flat(),
 });
+registry.category("web_tour.tours").add("testProductScreenWhenOpeningPos", {
+    steps: () => [Dialog.confirm("Open Register"), ProductScreen.isShown()].flat(),
+});
