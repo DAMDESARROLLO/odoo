@@ -35,13 +35,13 @@ class TestManual(common.TestAr):
         self.assertEqual(invoice.sequence_number, 1)
 
     def test_02_fiscal_position(self):
-        # ADHOC SA > IVA Responsable Inscripto > Without Fiscal Positon
+        # ADHOC SA > IVA Responsable Inscripto > Domestic
         invoice = self._create_invoice({'partner': self.partner})
-        self.assertFalse(invoice.fiscal_position_id, 'Fiscal position should be set to empty')
+        self.assertEqual(invoice.fiscal_position_id, self.env.company.domestic_fiscal_position_id)
 
-        # Consumidor Final > IVA Responsable Inscripto > Without Fiscal Positon
+        # Consumidor Final > IVA Responsable Inscripto > Domestic
         invoice = self._create_invoice({'partner': self.partner_cf})
-        self.assertFalse(invoice.fiscal_position_id, 'Fiscal position should be set to empty')
+        self.assertEqual(invoice.fiscal_position_id, self.env.company.domestic_fiscal_position_id)
 
         # Montana Sur > IVA Liberado - Ley Nº 19.640 > Compras / Ventas Zona Franca > IVA Exento
         invoice = self._create_invoice({'partner': self.res_partner_montana_sur})
