@@ -101,3 +101,21 @@ class Test_PerformanceSimpleMinded(models.Model):
     parent_id = fields.Many2one('test_performance.simple.minded')
 
     child_ids = fields.One2many('test_performance.simple.minded', 'parent_id')
+
+    def simple_loop(self):
+        for record in self:
+            record.name
+
+    def nested_loop(self):
+        for record in self:
+            for child in record.child_ids:
+                child.name
+
+    def single_union(self):
+        return self.browse().union(*[record.child_ids[:1] for record in self])
+
+    def incremental_union(self):
+        result = self.browse()
+        for record in self:
+            result |= record.child_ids[:1]
+        return result
