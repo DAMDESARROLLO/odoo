@@ -1,0 +1,520 @@
+diff --git a/addons/purchase_stock/models/product.py b/addons/purchase_stock/models/product.py
+index 15ff858d3990..bdd5a794c3a6 100644
+--- a/addons/purchase_stock/models/product.py
++++ b/addons/purchase_stock/models/product.py
+@@ -36,7 +36,7 @@ class ProductProduct(models.Model):
+ 
+     purchase_order_line_ids = fields.One2many('purchase.order.line', 'product_id', string="PO Lines")  # used to compute quantities
+     monthly_demand = fields.Float(compute='_compute_monthly_demand')
+-    suggested_qty = fields.Integer(compute="_compute_suggested_quantity")
++    suggested_qty = fields.Integer(compute='_compute_suggested_quantity', search='_search_product_with_suggested_quantity')
+     suggest_estimated_price = fields.Float(compute='_compute_suggest_estimated_price')
+ 
+     @api.depends("monthly_demand")
+@@ -77,6 +77,17 @@ class ProductProduct(models.Model):
+             price = seller.price_discounted if seller else product.standard_price
+             product.suggest_estimated_price = price * product.suggested_qty
+ 
++    def _search_product_with_suggested_quantity(self, operator, value):
++        if operator in ["in", "not in"]:
++            return NotImplemented
++
++        search_domain = self.env.context.get("suggest_domain") or [('type', '=', 'consu')]
++        safe_search_domain = [c if c[0] != "suggested_qty" else [1, "=", 1] for c in search_domain]
++        products = self.search_fetch(safe_search_domain, ["suggested_qty"])
++        ids = products.filtered_domain([("suggested_qty", operator, value)]).ids
++
++        return [('id', 'in', ids)]
++
+     @api.depends_context('suggest_days', 'suggest_based_on', 'warehouse_id')
+     def _compute_quantities(self):
+         return super()._compute_quantities()
+diff --git a/addons/purchase_stock/static/src/product_catalog/kanban_controller.js b/addons/purchase_stock/static/src/product_catalog/kanban_controller.js
+index cfaa0078f91c..9878de41932b 100644
+--- a/addons/purchase_stock/static/src/product_catalog/kanban_controller.js
++++ b/addons/purchase_stock/static/src/product_catalog/kanban_controller.js
+@@ -1,8 +1,8 @@
+ import { ProductCatalogKanbanController } from "@product/product_catalog/kanban_controller";
+ import { onWillStart, useState, useSubEnv } from "@odoo/owl";
+ import { useDebounced } from "@web/core/utils/timing";
++import { getSuggestToggleState, editSuggestContext, toggleFilters } from "./utils";
+ import { useBus } from "@web/core/utils/hooks";
+-import { getSuggestToggleState, editSuggestContext } from "./utils";
+ 
+ /* Controller reacts to most UI events on product catalog view (eg. next page, filters, suggestion changes),
+  * pass suggestion inputs to backend through context, and reorders kanban records based on backend computations.
+@@ -19,7 +19,8 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
+             totalEstimatedPrice: 0.0,
+             currencyId: this.props.context.product_catalog_currency_id,
+             digits: this.props.context.product_catalog_digits,
+-            poState: this.props.context.po_state,
++            poState: this.props.context.product_catalog_order_state,
++            recomputeTotalPriceFlag: true,
+             vendorName: this.props.context.vendor_name,
+             warehouse_id: this.props.context.warehouse_id,
+             suggestToggle: getSuggestToggleState(this.props.context.po_state),
+@@ -27,15 +28,15 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
+ 
+         onWillStart(async () => {
+             this._baseContext = { ...this.model.config.context }; // For resetting when suggest is off
+-            if (this.state.suggestToggle.isOn) {
+-                this._kanbanReload();
+-            }
++            this._kanbanReload(); // Double rpc on first visit to give context to search model
+         });
+ 
+         // Recompute Kanban on filter changes (incl. sidebar category filters)
+         useBus(this.env.searchModel, "update", () => {
+-            this.env.searchModel.globalContext = this._editSuggestContext(); // Check with slow internet before removing
+-            this._kanbanReload();
++            if (this.state.suggestToggle.isOn && this.state.recomputeTotalPriceFlag) {
++                this._computeTotalEstimatedPrice(); // To do only recompute if necessary
++            }
++            this.state.recomputeTotalPriceFlag = true;
+         });
+ 
+         useSubEnv({
+@@ -51,24 +52,26 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
+ 
+     // Reloads catalog with suggestions
+     async _kanbanReload() {
+-        this.model.config.context = this._editSuggestContext();
+-        await this.model.root.load({}); // Reload the Kanban with ctx
+-
+         if (this.state.suggestToggle.isOn) {
+             this._computeTotalEstimatedPrice();
+-            await this._reorderKanbanGrid();
++            this.state.recomputeTotalPriceFlag = false;
+         }
++        this.env.searchModel.globalContext = this._editSuggestContext(this._baseContext);
++        this.env.searchModel.searchPanelInfo.shouldReload = true; // Changing suggestion might change categories available
++        this.env.searchModel._notify(); // Reload through searchModel with ctx (without double reload)
++        this.env.searchModel.searchPanelInfo.shouldReload = false;
+     }
+ 
++    /** Method to add all suggestions to purchase order */
+     async onAddAll() {
+-        const ctx = this._filter_add_all_ctx(this._editSuggestContext()); // IMPROVE: Quickfix
++        const sm = this.env.searchModel;
+         await this.model.orm.call(
+             "purchase.order",
+             "action_purchase_order_suggest",
+-            [ctx["order_id"], ctx["domain"]],
+-            { context: ctx }
++            [this._baseContext["order_id"], sm.domain],
++            { context: this._editSuggestContext() }
+         );
+-        this._filterInTheOrder(); // Apply filter to show what was added
++        this._toggleSuggestFilters(true);
+     }
+ 
+     toggleSuggest() {
+@@ -80,20 +83,6 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
+         this._kanbanReload();
+     }
+ 
+-    /**
+-     * Removes inOrderFilter from domain key in passed context, preventing circular domain issues
+-     * (ie. AddAll impacts what goes in order but shouldn't be impacted by what is in order)
+-     * Improve: Assumes filters are always added as & in domains. (OR Domain.all would alter logic)
+-     * Simply removing inOrderFilter before "Add All" doesn't work due to SearchModel update trigger
+-     */
+-    _filter_add_all_ctx(ctx) {
+-        const domain_all = ["id", "!=", 0];
+-        ctx.domain = Array.from(ctx.domain, (el) =>
+-            el[0] === "is_in_purchase_order" && el[1] === "=" && el[2] === true ? domain_all : el
+-        );
+-        return ctx;
+-    }
+-
+     /** Calculate estimated price (might differ from actual PO price on purpose)
+      *  if all suggestions where added to PO (ie. not only the ones displayed) */
+     async _computeTotalEstimatedPrice() {
+@@ -110,44 +99,13 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
+     }
+ 
+     /**
+-     * Moves records with suggested_qty > 0 to the front, keeping original order.
+-     * Works with normal and group filters but not accross pagination (eg if 41st
+-     * record has suggested qty > 0 it won't show).
+-     * @returns {null} Forces a refresh (only if changed order) by not sorting in place.
++     * Helper to toggle filters on Suggestion feature activation / deactivation
++     * @param {boolean} toggleOn true to activate filters, false to deactivate
++     * @return {none} Triggers a reload if filters didn't change
+      */
+-    async _reorderKanbanGrid() {
+-        const sortBySuggested = (list) => {
+-            const suggestProducts = list.filter((record) => record.data.suggested_qty > 0);
+-            const notSuggestedProducts = list.filter((record) => record.data.suggested_qty == 0);
+-            return [...suggestProducts, ...notSuggestedProducts];
+-        };
+-
+-        const isGroupFilterOff = this.model.config.groupBy.length === 0;
+-        if (isGroupFilterOff) {
+-            this.model.root.records = sortBySuggested(this.model.root.records);
+-        } else {
+-            for (const group of this.model.root.groups || []) {
+-                group.list.records = sortBySuggested(group.list.records);
+-            }
+-        }
+-    }
+-
+-    /** On pagination change (eg. left and right arrow) */
+-    async onUpdatedPager() {
+-        this._kanbanReload();
+-    }
+-
+-    /** Add "In the Order" filter, returning products in PO, if it wasn't already there. */
+-    _filterInTheOrder() {
++    _toggleSuggestFilters(toggleOn) {
+         const sm = this.env.searchModel;
+-        const inTheOrderFilter = Object.values(sm.searchItems).find(
+-            (searchItem) => searchItem.name === "products_in_purchase_order"
+-        );
+-        const isActive = sm.query.some((f) => f.searchItemId === inTheOrderFilter.id);
+-        sm.toggleSearchItem(inTheOrderFilter.id);
+-        if (isActive) {
+-            sm.toggleSearchItem(inTheOrderFilter.id); // Reapply with new updated values
+-        }
++        toggleFilters(sm, ["suggested", "products_in_purchase_order"], toggleOn);
+         this._kanbanReload();
+     }
+ 
+@@ -157,7 +115,7 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
+      */
+     _editSuggestContext() {
+         const suggestCtx = {
+-            domain: this.env.searchModel.domain,
++            suggest_domain: this.env.searchModel.domain,
+             suggest_based_on: this.state.basedOn,
+             suggest_days: this.state.numberOfDays,
+             suggest_percent: this.state.percentFactor,
+diff --git a/addons/purchase_stock/static/src/product_catalog/kanban_model.js b/addons/purchase_stock/static/src/product_catalog/kanban_model.js
+index 795e2ce8e165..8f9e6629de3d 100644
+--- a/addons/purchase_stock/static/src/product_catalog/kanban_model.js
++++ b/addons/purchase_stock/static/src/product_catalog/kanban_model.js
+@@ -1,11 +1,70 @@
+ import { ProductCatalogKanbanModel } from "@product/product_catalog/kanban_model";
++import { getSuggestToggleState, toggleFilters, editSuggestContext } from "./utils";
+ 
+ export class PurchaseSuggestCatalogKanbanModel extends ProductCatalogKanbanModel {
+-    /* Pass suggest context to /product/catalog/order_lines_info RPC
++    setup() {
++        super.setup(...arguments);
++        this.firstLoad = true;
++    }
++
++    /**
++     * @override  to reorder records with suggested_qty > 0 to the top, keeping original order.
++     */
++    async _loadData(params) {
++        const sortBySuggested = (list) => {
++            const suggestProducts = list.filter((record) => record.suggested_qty > 0);
++            const notSuggestedProducts = list.filter((record) => record.suggested_qty == 0);
++            return [...suggestProducts, ...notSuggestedProducts];
++        };
++        const suggest = getSuggestToggleState(this.config.context.product_catalog_order_state);
++        this._suggestOnFirstLoad(suggest, params);
++        const result = await super._loadData(params);
++        if (!suggest.isOn || !result.records.some((r) => r.suggested_qty > 0)) {
++            return result;
++        }
++        if (!params.isMonoRecord) {
++            if (params.groupBy?.length) {
++                for (const group of result.groups) {
++                    group.list.records = sortBySuggested(group.list.records);
++                }
++            } else {
++                result.records = sortBySuggested(result.records);
++            }
++        }
++        return result;
++    }
++
++    /** Pass suggest context to /product/catalog/order_lines_info RPC
+      * to add computed ["suggested_qty"] key to productCatalogData */
+     _getOrderLinesInfoParams(loadParams, productIds) {
+         const base = super._getOrderLinesInfoParams(loadParams, productIds);
+-        const suggestCtx = this.config.context || {}; // Controller sets context in config
+-        return { ...base, ...suggestCtx };
++        return { ...base, ...loadParams.context };
++    }
++
++    /**
++     *  Adds suggest_context and toggles filters if first load with suggest on.
++     *  IMPROVE: action_add_from_catalog should pass context and activate filters
++     *  using default_search filters (not easy bc toggle state in local storage)
++     */
++    _suggestOnFirstLoad(suggestToggle, params) {
++        if (!this.firstLoad) {
++            return;
++        }
++        const ctx = this.config.context;
++        const sm = this.env.searchModel;
++        if (suggestToggle.isOn && this.firstLoad) {
++            const suggestCtx = {
++                suggest_domain: this.env.searchModel.domain,
++                suggest_days: ctx.vendor_suggest_days,
++                suggest_based_on: ctx.vendor_suggest_based_on,
++                suggest_percent: ctx.vendor_suggest_percent,
++                warehouse_id: ctx.warehouse_id,
++            };
++            this.config.context = editSuggestContext(this.config.context, true, suggestCtx);
++            sm.globalContext = editSuggestContext(this.config.context, true, suggestCtx);
++            toggleFilters(sm, ["suggested", "products_in_purchase_order"], true);
++            params.domain = sm.domain; // TODO safer
++            this.firstLoad = false;
++        }
+     }
+ }
+diff --git a/addons/purchase_stock/static/src/product_catalog/record/kanban_record.js b/addons/purchase_stock/static/src/product_catalog/record/kanban_record.js
+index af298dee0682..59102c49c126 100644
+--- a/addons/purchase_stock/static/src/product_catalog/record/kanban_record.js
++++ b/addons/purchase_stock/static/src/product_catalog/record/kanban_record.js
+@@ -2,17 +2,13 @@ import { ProductCatalogKanbanRecord } from "@product/product_catalog/kanban_reco
+ import { ProductCatalogPurchaseSuggestOrderLine } from "./purchase_order_line";
+ 
+ export class ProductCatalogPurchaseSuggestKanbanRecord extends ProductCatalogKanbanRecord {
+-    /* Highlights product card if suggest_qty > 0,
+-     * hiding suggest line if suggest_qty == qty in PO */
++    /* Hides suggest line if suggest_qty == qty in PO */
+     getRecordClasses(...args) {
+         const classes = super.getRecordClasses(args) || "";
+-
+         const catalogData = this.productCatalogData || {};
+-        if (catalogData.suggested_qty) {
+-            if (catalogData.suggested_qty == catalogData.quantity) {
+-                return classes + " o_suggest_highlight" + " o_hide_suggest_qty";
+-            }
+-            return classes + " o_suggest_highlight";
++
++        if (catalogData.suggested_qty && catalogData.suggested_qty == catalogData.quantity) {
++            return classes + " o_hide_suggest_qty";
+         }
+         return classes;
+     }
+diff --git a/addons/purchase_stock/static/src/product_catalog/record/kanban_record.scss b/addons/purchase_stock/static/src/product_catalog/record/kanban_record.scss
+index 3b7ca4465548..48fe462d21d3 100644
+--- a/addons/purchase_stock/static/src/product_catalog/record/kanban_record.scss
++++ b/addons/purchase_stock/static/src/product_catalog/record/kanban_record.scss
+@@ -1,9 +1,3 @@
+-.o_purchase_product_kanban_catalog_view .o_kanban_record.o_suggest_highlight {
+-    background-color: $o-component-active-bg;
+-    z-index: 3;  // Makes sure bottom border in groupby view is above
+-    border-color: $o-component-active-border;
+-}
+-
+ .o_purchase_product_kanban_catalog_view .o_kanban_record.o_hide_suggest_qty [name="kanban_purchase_suggest"] {
+   display: none !important;
+ }
+diff --git a/addons/purchase_stock/static/src/product_catalog/utils.js b/addons/purchase_stock/static/src/product_catalog/utils.js
+index 5cafcc427b1a..40571e8aef16 100644
+--- a/addons/purchase_stock/static/src/product_catalog/utils.js
++++ b/addons/purchase_stock/static/src/product_catalog/utils.js
+@@ -33,3 +33,29 @@ export function getSuggestToggleState(poState) {
+     }
+     return { isOn: false };
+ }
++
++/** Toggles searchModel filters based on filter name and desired state
++ * @param {SearchModel} sm the view's searchModel
++ * @param {Array[string]} filterNames eg. "suggested_or_ordered"
++ * @param {boolean} turnOn eg. toggles filter "On" if turnOn = true and filter is currently "Off"
++ */
++export function toggleFilters(sm, filterNames, turnOn) {
++    const searchFilters = new Map(Object.values(sm.searchItems).map((i) => [i.name, i]));
++    const activeFilters = new Set(sm.query.map((q) => q.searchItemId));
++
++    const toToggle = [];
++    for (const name of filterNames) {
++        const item = searchFilters.get(name);
++        const isOn = activeFilters.has(item.id);
++        if ((turnOn && !isOn) || (!turnOn && isOn)) {
++            toToggle.push(item.id);
++        }
++    }
++
++    // Prevent toggleSearchItem from trying to reload with partial domain
++    for (let i = 0; i < toToggle.length; i++) {
++        const isLast = i === toToggle.length - 1;
++        sm.blockNotification = !isLast;
++        sm.toggleSearchItem(toToggle[i]);
++    }
++}
+diff --git a/addons/purchase_stock/static/tests/tours/purchase_catalog_suggest.js b/addons/purchase_stock/static/tests/tours/purchase_catalog_suggest.js
+index 2b456b17c7c7..5b446d93c249 100644
+--- a/addons/purchase_stock/static/tests/tours/purchase_catalog_suggest.js
++++ b/addons/purchase_stock/static/tests/tours/purchase_catalog_suggest.js
+@@ -51,6 +51,10 @@ registry.category("web_tour.tours").add("test_purchase_order_suggest_search_pane
+ 
+         // --- Check suggestion uses PO warehouse (this WH only has 1 delivery) ---
+         ...catalogSuggestion.toggleSuggest(true),
++        {
++            content: "Toggling Suggestion activates filter for products in PO or suggested",
++            trigger: '.o_facet_value:contains("Suggested")', // Suggested
++        },
+         ...catalogSuggestion.setParameters({ basedOn: "Last 3 months", nbDays: 90, factor: 100 }),
+         { trigger: "span[name='suggest_total']:visible:contains('$ 20.00')" },
+         ...productCatalog.goBackToOrder(),
+@@ -61,6 +65,13 @@ registry.category("web_tour.tours").add("test_purchase_order_suggest_search_pane
+ 
+         // --- Check suggest parameters are saved on Add All ---
+         ...catalogSuggestion.addAllSuggestions(),
++        {
++            content: "Wait a bit to make sure action is finished before navigating back",
++            trigger: ".fa-trash",
++            async run() {
++                await new Promise((r) => setTimeout(r, 500));
++            },
++        },
+         ...productCatalog.goBackToOrder(),
+         ...purchaseForm.checkLineValues(0, { product: "test_product", quantity: "24.00" }),
+         ...purchaseForm.createNewPO(),
+@@ -71,21 +82,21 @@ registry.category("web_tour.tours").add("test_purchase_order_suggest_search_pane
+         /*
+          * -----------------  PART 2 : Kanban Interactions -----------------
+          * Checks the Suggest UI and the Kanban record interactions
+-         * (monthly demand, suggested_qty, forecasted + record ordering/highlighting)
++         * (monthly demand, suggested_qty, forecasted + record ordering)
+          * ------------------------------------------------------------------
+          */
+         ...catalogSuggestion.setParameters({ basedOn: "Last 7 days", nbDays: 28, factor: 50 }), // 1 order of 12
+         { trigger: "span[name='suggest_total']:visible:contains('480')" },
+         ...catalogSuggestion.assertCatalogRecord("test_product", { monthly: 52, suggest: 24 }),
+-        catalogSuggestion.checkKanbanRecordHighlight("test_product", 1),
++        ...catalogSuggestion.checkKanbanRecordPosition("test_product", 0), // Product with lowest ref number should be first, test product should be first anymore
+ 
+         ...catalogSuggestion.setParameters({ basedOn: "Last 30 days", factor: 10 }), // 2 orders of 12
+         { trigger: "span[name='suggest_total']:visible:contains('60')" },
+         ...catalogSuggestion.assertCatalogRecord("test_product", { monthly: 24, suggest: 3 }),
+ 
+-        ...catalogSuggestion.setParameters({ basedOn: "Last 3 months" }), // 2 orders of 12
+-        { trigger: "span[name='suggest_total']:visible:contains('20')" },
+-        ...catalogSuggestion.assertCatalogRecord("test_product", { monthly: 8, suggest: 1 }),
++        ...catalogSuggestion.setParameters({ basedOn: "Last 3 months", factor: 500 }), // 2 orders of 12
++        { trigger: "span[name='suggest_total']:visible:contains('740')" },
++        ...catalogSuggestion.assertCatalogRecord("test_product", { monthly: 7.94, suggest: 37 }),
+ 
+         // --- Check with Forecasted quantities
+         ...catalogSuggestion.setParameters({ basedOn: "Forecasted", factor: 100 }),
+@@ -94,10 +105,12 @@ registry.category("web_tour.tours").add("test_purchase_order_suggest_search_pane
+ 
+         ...catalogSuggestion.setParameters({ nbDays: 7 }),
+         { trigger: "span[name='suggest_total']:visible:contains('$ 0.00')" }, // Move out of 100 in 20days, so no suggest for 7 days
++        { trigger: ".o_view_nocontent_smiling_face" }, // Should suggest no products
+ 
+         // --- Check with suggest OFF we come back to normal
+         ...catalogSuggestion.toggleSuggest(false),
+         ...catalogSuggestion.assertCatalogRecord("test_product", { forecast: 100, monthly: 24 }),
++        ...catalogSuggestion.checkKanbanRecordPosition("Courage", 0), // Product with lowest ref number should be first, test product should be first anymore
+         { trigger: "span[name='kanban_monthly_demand_qty']:visible:contains('24')" }, // Should come back to normal monthly demand
+         /*
+          * -------------------  PART 3 : KANBAN ACTIONS ---------------------
+@@ -158,7 +171,29 @@ registry.category("web_tour.tours").add("test_purchase_order_suggest_search_pane
+         }, // Wait till its removed on the server as well
+         // Should go back to displaying suggested qtys
+         ...catalogSuggestion.assertCatalogRecord("test_product", { monthly: 52, suggest: 24 }),
+-        ...productCatalog.goBackToOrder(),
++        ...catalogSuggestion.checkKanbanRecordPosition("test_product", 0),
++        /*
++         * -------------------  PART 4 : KANBAN FILTERS ---------------------
++         * Checks suggest and searchModel (filters) interactions
++         * (Add / Remove with filters), TODO category filters
++         * ------------------------------------------------------------------
++         */
++        // ---- Check toggling suggest OFF with filters manually removed still works
++        ...catalogSuggestion.removeSuggestFilter(),
++        ...catalogSuggestion.toggleSuggest(false),
++        ...catalogSuggestion.checkKanbanRecordPosition("Courage", 0), // == suggest is off
++
++        // ---- Check Adding non suggested product works with suggest
++        {
++            content: "Add a non suggested product to order",
++            trigger: "div.o_product_catalog_buttons i.fa-shopping-cart",
++            run: "click",
++        },
++        ...catalogSuggestion.toggleSuggest(true),
++        { trigger: '.o_facet_value:contains("Suggested")' }, // Should turn on filter Suggested or in the order
++        ...catalogSuggestion.checkKanbanRecordPosition("Courage", 1), // Courage still shown because in order
++        ...productCatalog.removeProduct("Courage"),
++        ...catalogSuggestion.removeSuggestFilter(),
+         {
+             content: "Go back to the dashboard",
+             trigger: ".o_menu_brand",
+diff --git a/addons/purchase_stock/static/tests/tours/tour_helper.js b/addons/purchase_stock/static/tests/tours/tour_helper.js
+index 407c6003666e..a14d3952923b 100644
+--- a/addons/purchase_stock/static/tests/tours/tour_helper.js
++++ b/addons/purchase_stock/static/tests/tours/tour_helper.js
+@@ -134,30 +134,24 @@ export const catalogSuggestion = {
+     },
+ 
+     /**
+-     * Checks a product Kanban is highlighted and in a specified place
++     * Checks a product's record order in Kanban
+      * @param {string} product product display name
+-     * @param {number} expected_order  1 == [0], 2 == [1] ...
+-     * @param {boolean} highlightOn default to true
++     * @param {number | false } expectedOrder 0 is the first card
+      */
+-    checkKanbanRecordHighlight(product, expected_order, highlightOn = true) {
+-        return {
+-            trigger: ".o_kanban_view.o_purchase_product_kanban_catalog_view .o_kanban_record",
+-            run() {
+-                const cards = [...document.querySelectorAll(".o_kanban_record")];
+-                const product_card = cards.find((card) => card.textContent.includes(product));
+-                const highlighted = product_card.className.includes("o_suggest_highlight");
+-                if (highlightOn === true) {
+-                    assert(highlighted, true, `${product} record should be highlighted.`);
+-                    assert(
+-                        product_card == cards[expected_order - 1],
+-                        true,
+-                        `Card in position ${cards.indexOf(product_card)} not ${expected_order}.`
+-                    );
+-                } else if (highlightOn === false) {
+-                    assert(highlighted, false, `${product} record should not be highlighted.`);
+-                }
+-            },
++    checkKanbanRecordPosition(product, expectedOrder) {
++        const trigger = `.o_purchase_product_kanban_catalog_view article.o_kanban_record:nth-child(${expectedOrder + 1}):contains("${product}")`;
++        return [{ trigger }];
++    },
++
++    removeSuggestFilter() {
++        const content = "Remove the Suggested filter";
++        const trigger = '.o_facet_value:contains("Suggested")';
++        const run = async (actions) => {
++            const filters = [...document.querySelectorAll(".o_searchview_facet")];
++            const suggestedFilter = filters.find((el) => el.textContent.includes("Suggested"));
++            await actions.click(suggestedFilter.querySelector(".o_facet_remove"));
+         };
++        return [{ content, trigger, run }];
+     },
+ 
+     addAllSuggestions() {
+diff --git a/addons/purchase_stock/tests/test_purchase_order_suggest.py b/addons/purchase_stock/tests/test_purchase_order_suggest.py
+index 050d789fde3e..b222423dfe07 100644
+--- a/addons/purchase_stock/tests/test_purchase_order_suggest.py
++++ b/addons/purchase_stock/tests/test_purchase_order_suggest.py
+@@ -36,7 +36,6 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
+         suggest_context = {
+             "order_id": po.id,
+             "partner_id": po.partner_id.id,
+-            "domain": domain,
+             "warehouse_id": warehouse_id,
+             "suggest_based_on": based_on,
+             "suggest_days": days,
+diff --git a/addons/purchase_stock/views/product_views.xml b/addons/purchase_stock/views/product_views.xml
+index 1eff2b4a0bde..3c918b874ce4 100644
+--- a/addons/purchase_stock/views/product_views.xml
++++ b/addons/purchase_stock/views/product_views.xml
+@@ -45,8 +45,10 @@
+         <field name="inherit_id" ref="purchase.product_view_search_catalog"/>
+         <field name="arch" type="xml">
+             <xpath expr="//filter[@name='products_in_purchase_order']" position="after">
++                <filter string="Suggested" name="suggested" domain="[('suggested_qty', '!=', 0)]"/>
+                 <separator/>
+                 <filter string="To Order" name="products_with_negative_forecast" domain="[('virtual_available', '&lt;', 0)]"/>
++                <separator/>
+             </xpath>
+         </field>
+     </record>
