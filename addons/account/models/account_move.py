@@ -4149,6 +4149,7 @@ class AccountMove(models.Model):
 
     def preview_invoice(self):
         self.ensure_one()
+        self.company_id.terms_type = "html"
         return {
             'type': 'ir.actions.act_url',
             'target': 'self',
