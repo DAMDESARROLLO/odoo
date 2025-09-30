@@ -132,7 +132,6 @@ test("static statusbar widget on many2one field", async () => {
 
 test.tags("desktop");
 test("[Offline] static statusbar widget on many2one field", async () => {
-    expect.errors(1);
     Partner._fields.trululu = fields.Many2one({
         relation: "partner",
         domain: "[('bar', '=', True)]",
@@ -159,6 +158,7 @@ test("[Offline] static statusbar widget on many2one field", async () => {
     expect(".o_statusbar_status button:disabled:not(.d-none)").toHaveCount(1);
     expect('.o_statusbar_status button[data-value="4"]').toHaveClass("o_arrow_button_current");
     expect.verifyErrors([
+        `Error: Connection to "/web/dataset/call_kw/partner/search_read" couldn't be established or was interrupted`,
         `Error: Connection to "/web/dataset/call_kw/partner/search_read" couldn't be established or was interrupted`,
     ]);
 });

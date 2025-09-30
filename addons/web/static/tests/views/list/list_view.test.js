@@ -552,6 +552,27 @@ test(`editable list with edit="0"`, async () => {
     expect.verifySteps(["switch to form - resId: 1 activeIds: 1,2,3,4"]);
 });
 
+test.tags("desktop");
+test(`[Offline] editable list`, async () => {
+    const list = await mountView({
+        resModel: "foo",
+        type: "list",
+        arch: `<list editable="top"><field name="foo"/></list>`,
+    });
+    expect(`tbody tr.o_data_row[data-id]`).toHaveCount(4);
+
+    expect(`.o_searchview`).toHaveCount(1);
+    await contains(`.o_data_cell`).click();
+    expect(`tbody tr.o_selected_row`).toHaveCount(1, { message: "should have editable row" });
+
+    list.env.services.offline.offline = true;
+
+    await animationFrame();
+    expect(`.o_searchview`).toHaveCount(0);
+    await contains(`.o_data_cell`).click();
+    expect(`tbody tr.o_selected_row`).toHaveCount(0, { message: "should not have editable row" });
+});
+
 test(`non-editable list with open_form_view`, async () => {
     await mountView({
         resModel: "foo",

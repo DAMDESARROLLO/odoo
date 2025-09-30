@@ -76,7 +76,7 @@ test("Many2ManyCheckBoxesField", async () => {
 });
 
 test("[Offline] Many2ManyCheckBoxesField", async () => {
-    expect.errors(1);
+    expect.errors(2);
     onRpc(
         "/web/dataset/call_kw/partner.type/name_search",
         () => new Response("", { status: 502 }),
@@ -102,8 +102,9 @@ test("[Offline] Many2ManyCheckBoxesField", async () => {
 
     expect("div.o_field_widget div.form-check input:eq(0)").toBeChecked();
 
-    expect("div.o_field_widget div.form-check input:disabled").toHaveCount(0);
+    expect("div.o_field_widget div.form-check input:disabled").toHaveCount(1);
     expect.verifyErrors([
+        `Error: Connection to "/web/dataset/call_kw/partner.type/name_search" couldn't be established or was interrupted`,
         `Error: Connection to "/web/dataset/call_kw/partner.type/name_search" couldn't be established or was interrupted`,
     ]);
 });
