@@ -40,9 +40,7 @@ test("dynamic snippet loads items and displays them through template", async () 
             <section data-snippet="s_dynamic_snippet" class="s_dynamic_snippet s_dynamic pt32 pb32 o_colored_level" data-custom-template-data="{}" data-name="Dynamic Snippet"
                     data-filter-id="1"
                     data-template-key="website.dynamic_filter_template_test_item"
-                    data-number-of-records="16"
-                    data-extra-classes="g-3"
-                    data-column-classes="col-12 col-sm-6 col-lg-4">
+                    data-number-of-records="16">
                 <div class="container">
                     <div class="row s_nb_column_fixed">
                         <section class="s_dynamic_snippet_content oe_unremovable oe_unmovable o_not_editable col o_colored_level">
