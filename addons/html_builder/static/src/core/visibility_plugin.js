@@ -79,9 +79,7 @@ export class VisibilityPlugin extends Plugin {
      */
     getVisibleSibling(target, direction) {
         const siblingEls = [...target.parentNode.children];
-        const visibleSiblingEls = siblingEls.filter(
-            (el) => window.getComputedStyle(el).display !== "none"
-        );
+        const visibleSiblingEls = siblingEls.filter((el) => this.checkTargetVisibility(el));
         const targetMobileOrder = target.style.order;
         // On mobile, if the target has a mobile order (which is independent
         // from desktop), consider these orders instead of the DOM order.
