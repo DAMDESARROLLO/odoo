@@ -9,13 +9,13 @@ export const catalogSuggestion = {
      */
     setParameters({ basedOn = false, nbDays = false, factor = false }) {
         const steps = [];
-        if (nbDays !== false) {
+        if (nbDays) {
             steps.push({
                 trigger: "input.o_PurchaseSuggestInput:eq(0)",
                 run: `edit ${nbDays}`,
             });
         }
-        if (factor !== false) {
+        if (factor) {
             steps.push({
                 trigger: "input.o_PurchaseSuggestInput:eq(1)",
                 run: `edit ${factor}`,
