@@ -233,8 +233,8 @@ describe("deleteForward applied to toggle", () => {
         await embeddedToggleMountedPromise;
         deleteForward(editor);
         expect(getContent(el)).toBe(
-            unformat(`
-                <div data-embedded="toggleBlock" data-oe-protected="true" data-embedded-props='{ "toggleBlockId": "1" }' contenteditable="false">
+            unformat(
+                `<div data-embedded="toggleBlock" data-oe-protected="true" data-embedded-props='{ "toggleBlockId": "1" }' contenteditable="false">
                     <div class="d-flex flex-row align-items-center">
                         <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
                             <i class="fa align-self-center fa-caret-right"></i>
@@ -250,7 +250,8 @@ describe("deleteForward applied to toggle", () => {
                             <p>asdf</p>
                         </div>
                     </div>
-                </div>`)
+                </div>`
+            )
         );
     });
     test("end of paragraph, before toggle: should explode sibling toggle", async () => {
@@ -307,8 +308,8 @@ describe("deleteForward applied to toggle", () => {
         await embeddedToggleMountedPromise;
         deleteForward(editor);
         expect(getContent(el)).toBe(
-            unformat(`
-                <div data-embedded="toggleBlock" data-oe-protected="true" data-embedded-props='{ "toggleBlockId": "1" }' contenteditable="false">
+            unformat(
+                `<div data-embedded="toggleBlock" data-oe-protected="true" data-embedded-props='{ "toggleBlockId": "1" }' contenteditable="false">
                     <div class="d-flex flex-row align-items-center">
                         <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
                             <i class="fa align-self-center fa-caret-down"></i>
@@ -324,7 +325,8 @@ describe("deleteForward applied to toggle", () => {
                             <p>third</p>
                         </div>
                     </div>
-                </div>`)
+                </div>`
+            )
         );
     });
     test("toggle closed, end of title: should explode sibling toggle and append to title", async () => {
@@ -456,8 +458,8 @@ describe("Enter applied to toggle title", () => {
         splitBlock(editor);
         await embeddedToggleMountedPromise;
         expect(getContent(el)).toBe(
-            unformat(`
-                <div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{"toggleBlockId":"2"}'>
+            unformat(
+                `<div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{"toggleBlockId":"2"}'>
                     <div class="d-flex flex-row align-items-center">
                         <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
                             <i class="fa align-self-center fa-caret-right"></i>
@@ -490,8 +492,8 @@ describe("Enter applied to toggle title", () => {
                             <p>asdf</p>
                         </div>
                     </div>
-                </div>
-            `)
+                </div>`
+            )
         );
     });
     test("toggle closed, non-empty title: should create new sibling toggle with split title", async () => {
@@ -521,8 +523,8 @@ describe("Enter applied to toggle title", () => {
         splitBlock(editor);
         await embeddedToggleMountedPromise;
         expect(getContent(el)).toBe(
-            unformat(`
-            <div data-embedded="toggleBlock" data-oe-protected="true" data-embedded-props='{ "toggleBlockId": "1" }' contenteditable="false">
+            unformat(
+                `<div data-embedded="toggleBlock" data-oe-protected="true" data-embedded-props='{ "toggleBlockId": "1" }' contenteditable="false">
                 <div class="d-flex flex-row align-items-center">
                     <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
                         <i class="fa align-self-center fa-caret-right"></i>
@@ -555,8 +557,8 @@ describe("Enter applied to toggle title", () => {
                         <p o-we-hint-text="Add something inside this toggle" class="o-we-hint"><br></p>
                     </div>
                 </div>
-            </div>
-        `)
+            </div>`
+            )
         );
     });
     test("toggle open, non-empty title: should prepend content with split title", async () => {
@@ -580,8 +582,8 @@ describe("Enter applied to toggle title", () => {
         await embeddedToggleMountedPromise;
         splitBlock(editor);
         expect(getContent(el)).toBe(
-            unformat(`
-            <div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{ "toggleBlockId": "1" }'>
+            unformat(
+                `<div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{ "toggleBlockId": "1" }'>
                 <div class="d-flex flex-row align-items-center">
                     <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
                         <i class="fa align-self-center fa-caret-down"></i>
@@ -598,7 +600,8 @@ describe("Enter applied to toggle title", () => {
                         <p>asdf</p>
                     </div>
                 </div>
-            </div>`)
+            </div>`
+            )
         );
     });
     test("empty title: should explode toggle", async () => {
@@ -660,8 +663,8 @@ describe("Tab applied to toggle title", () => {
         await keydownTab(editor);
         await animationFrame();
         expect(getContent(el)).toBe(
-            unformat(`
-            <div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{ "toggleBlockId": "1" }'>
+            unformat(
+                `<div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{ "toggleBlockId": "1" }'>
                 <div class="d-flex flex-row align-items-center">
                     <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
                         <i class="fa align-self-center fa-caret-down"></i>
@@ -693,7 +696,8 @@ describe("Tab applied to toggle title", () => {
                         </div>
                     </div>
                 </div>
-            </div>`)
+            </div>`
+            )
         );
     });
     test("toggle open, should move inside previous toggle and unwrap content", async () => {
@@ -727,7 +731,8 @@ describe("Tab applied to toggle title", () => {
         await keydownTab(editor);
         await animationFrame();
         expect(getContent(el)).toBe(
-            unformat(`
+            unformat(
+                `
             <div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{ "toggleBlockId": "1" }'>
                 <div class="d-flex flex-row align-items-center">
                     <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
@@ -761,7 +766,8 @@ describe("Tab applied to toggle title", () => {
                         <p>asdf</p>
                     </div>
                 </div>
-            </div>`)
+            </div>`
+            )
         );
     });
 });
@@ -796,7 +802,8 @@ describe("Shift+Tab applied to toggle title", () => {
         await keydownShiftTab(editor);
         await animationFrame();
         expect(getContent(el)).toBe(
-            unformat(`
+            unformat(
+                `
             <div data-embedded="toggleBlock" data-oe-protected="true" contenteditable="false" data-embedded-props='{ "toggleBlockId": "1" }'>
                 <div class="d-flex flex-row align-items-center">
                     <button class="btn p-0 border-0 align-items-center justify-content-center btn-light">
@@ -830,8 +837,8 @@ describe("Shift+Tab applied to toggle title", () => {
                         <p>absorb</p>
                     </div>
                 </div>
-            </div>
-        `)
+            </div>`
+            )
         );
     });
 });
