@@ -18,4 +18,11 @@ patch(SuggestionService.prototype, {
         }
         return super.fetchPartnersRoles(...arguments);
     },
+
+    getSupportedDelimiters(thread, env) {
+        const res = super.getSupportedDelimiters(...arguments);
+        // add delimiter needed of tagging users in project sharing portal
+        res.push(["@"]);
+        return res;
+    }
 });
