@@ -1,7 +1,7 @@
 /* global posmodel */
 
 import * as ProductScreen from "@point_of_sale/../tests/pos/tours/utils/product_screen_util";
-import * as ReceiptScreen from "@point_of_sale/../tests/pos/tours/utils/receipt_screen_util";
+import * as FeedbackScreen from "@point_of_sale/../tests/pos/tours/utils/feedback_screen_util";
 import * as PaymentScreen from "@point_of_sale/../tests/pos/tours/utils/payment_screen_util";
 import * as Chrome from "@point_of_sale/../tests/pos/tours/utils/chrome_util";
 import * as NumberPopup from "@point_of_sale/../tests/generic_helpers/number_popup_util";
@@ -13,7 +13,7 @@ import { inLeftSide } from "@point_of_sale/../tests/pos/tours/utils/common";
 import * as OfflineUtil from "@point_of_sale/../tests/generic_helpers/offline_util";
 import { run, negateStep } from "@point_of_sale/../tests/generic_helpers/utils";
 
-registry.category("web_tour.tours").add("ReceiptScreenTour", {
+registry.category("web_tour.tours").add("FeedbackScreenTour", {
     steps: () =>
         [
             // press close button in receipt screen
@@ -28,15 +28,15 @@ registry.category("web_tour.tours").add("ReceiptScreenTour", {
             PaymentScreen.clickShipLaterButton(),
             PaymentScreen.shippingLaterHighlighted(),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.receiptIsThere(),
-            ReceiptScreen.cashierNameExists("A"), // A simple PoS man! (Take the first word)
+            FeedbackScreen.isShown(),
+            FeedbackScreen.checkTicketData({
+                total_amount: "55.00", // letter tray has 10% tax (search SRC)
+                cashier_name: "A", // A simple PoS man! (Take the first word)
+                is_shipping_date: true,
+                is_shipping_date_today: true, //receipt had expected delivery printed
+            }),
             Dialog.confirm("Continue with limited functionality"),
-            //receipt had expected delivery printed
-            ReceiptScreen.shippingDateExists(),
-            ReceiptScreen.shippingDateIsToday(),
-            // letter tray has 10% tax (search SRC)
-            ReceiptScreen.totalAmountContains("55.0"),
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.clickNextOrder(),
 
             // send email in receipt screen
             ProductScreen.addOrderline("Desk Pad", "6", "5", "30.0"),
@@ -50,13 +50,13 @@ registry.category("web_tour.tours").add("ReceiptScreenTour", {
             PaymentScreen.changeIs("628.0"),
             OfflineUtil.setOnlineMode(),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.receiptIsThere(),
-            ReceiptScreen.totalAmountContains("72.0"),
-            ReceiptScreen.setEmail("test@receiptscreen.com"),
-            ReceiptScreen.clickSend(),
-            ReceiptScreen.emailIsSuccessful(),
+            FeedbackScreen.isShown(),
+            FeedbackScreen.checkTicketData({
+                total_amount: "72.00",
+            }),
+            FeedbackScreen.sendEmail("test@receiptscreen.com", true),
             OfflineUtil.setOfflineMode(),
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.clickNextOrder(),
 
             // order with tip
             // check if tip amount is displayed
@@ -73,9 +73,12 @@ registry.category("web_tour.tours").add("ReceiptScreenTour", {
             PaymentScreen.emptyPaymentlines("31.0"),
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.receiptIsThere(),
-            ReceiptScreen.totalAmountContains(`$ 30.00 + $ 1.00 tip`),
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.isShown(),
+            FeedbackScreen.checkTicketData({
+                total_amount: "31.00",
+                orderlines: [{ name: "Desk Pad" }, { name: "Tips", amount: "1.00" }],
+            }),
+            FeedbackScreen.clickNextOrder(),
 
             // Test customer note in receipt
             ProductScreen.addOrderline("Desk Pad", "1", "5"),
@@ -87,7 +90,7 @@ registry.category("web_tour.tours").add("ReceiptScreenTour", {
             PaymentScreen.clickPaymentMethod("Bank"),
             PaymentScreen.clickValidate(),
             Order.hasLine({ customerNote: "Test customer note" }),
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.clickNextOrder(),
 
             // Test that Internal notes are not available on receipt
             ProductScreen.addOrderline("Desk Pad", "1", "5"),
@@ -101,10 +104,10 @@ registry.category("web_tour.tours").add("ReceiptScreenTour", {
             ProductScreen.clickPayButton(),
             PaymentScreen.clickPaymentMethod("Bank"),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.isShown(),
+            FeedbackScreen.isShown(),
             negateStep(...Order.hasLine({ internalNote: "Test internal note" })),
             negateStep(...Order.hasInternalNote("Test internal note on order")),
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.clickNextOrder(),
 
             // Test discount and original price
             ProductScreen.addOrderline("Desk Pad", "1", "20"),
@@ -119,15 +122,17 @@ registry.category("web_tour.tours").add("ReceiptScreenTour", {
             ProductScreen.clickPayButton(),
             PaymentScreen.clickPaymentMethod("Bank"),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.receiptIsThere(),
+            FeedbackScreen.isShown(),
             Order.hasLine({ productName: "Desk Pad", priceNoDiscount: "20" }),
-            ReceiptScreen.totalAmountContains("19.00"),
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.checkTicketData({
+                total_amount: "19.00",
+            }),
+            FeedbackScreen.clickNextOrder(),
             OfflineUtil.setOnlineMode(),
         ].flat(),
 });
 
-registry.category("web_tour.tours").add("ReceiptScreenDiscountWithPricelistTour", {
+registry.category("web_tour.tours").add("FeedbackScreenDiscountWithPricelistTour", {
     steps: () =>
         [
             Chrome.startPoS(),
@@ -140,7 +145,7 @@ registry.category("web_tour.tours").add("ReceiptScreenDiscountWithPricelistTour"
             PaymentScreen.clickValidate(),
             Order.hasLine({ price: "6.30" }),
 
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.clickNextOrder(),
             ProductScreen.addOrderline("Test Product", "1"),
             inLeftSide([
                 { ...ProductScreen.clickLine("Test Product")[0], isActive: ["mobile"] },
@@ -151,7 +156,9 @@ registry.category("web_tour.tours").add("ReceiptScreenDiscountWithPricelistTour"
             ProductScreen.clickPayButton(),
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.noDiscountAmount(),
+            FeedbackScreen.checkTicketData({
+                is_discount: false,
+            }),
         ].flat(),
 });
 
@@ -166,8 +173,8 @@ registry.category("web_tour.tours").add("OrderPaidInCash", {
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.validateButtonIsHighlighted(true),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.receiptIsThere(),
-            ReceiptScreen.clickNextOrder(),
+            FeedbackScreen.isShown(),
+            FeedbackScreen.clickNextOrder(),
             ProductScreen.isShown(),
             // Close the session
             Chrome.clickMenuOption("Close Register"),
@@ -200,7 +207,12 @@ registry.category("web_tour.tours").add("ReceiptTrackingMethodTour", {
             ProductScreen.clickPayButton(),
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.trackingMethodIsLot("123456789"),
+            FeedbackScreen.isShown(),
+            FeedbackScreen.checkTicketData({
+                orderlines: [
+                    { name: "Product A", cssRules: [{ css: ".lot-number", text: "123456789" }] },
+                ],
+            }),
         ].flat(),
 });
 
@@ -213,7 +225,7 @@ registry.category("web_tour.tours").add("point_of_sale.test_printed_receipt_tour
             ProductScreen.clickPayButton(),
             PaymentScreen.clickPaymentMethod("Bank"),
             PaymentScreen.clickValidate(),
-            ReceiptScreen.receiptIsThere(),
+            FeedbackScreen.isShown(),
 
             run(async () => {
                 window.print = (e) => {
@@ -249,6 +261,6 @@ registry.category("web_tour.tours").add("test_auto_validate_force_done", {
                 trigger: ".send_force_done",
                 run: "click",
             },
-            ReceiptScreen.receiptIsThere(),
+            FeedbackScreen.isShown(),
         ].flat(),
 });
