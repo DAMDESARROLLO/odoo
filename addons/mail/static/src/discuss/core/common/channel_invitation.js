@@ -186,8 +186,17 @@ export class ChannelInvitation extends Component {
     }
 
     async onClickCopy(ev) {
-        await navigator.clipboard.writeText(this.props.thread.invitationLink);
-        this.notification.add(_t("Link copied!"), { type: "success" });
+        const clipboard = document.hasFocus()
+            ? navigator.clipboard
+            : this.rtc.pipService.pipWindow?.navigator.clipboard;
+        try {
+            await clipboard.writeText(this.props.thread.invitationLink);
+            this.notification.add(_t("Link copied!"), { type: "success" });
+        } catch (err) {
+            this.notification.add(_t("copying to clipboard failed: %s", err.message), {
+                type: "danger",
+            });
+        }
     }
 
     async onClickInvite() {
