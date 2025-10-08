@@ -11,6 +11,7 @@ import {
 } from "@account/components/section_and_note_fields_backend/section_and_note_fields_backend";
 import { useProductAndLabelAutoresize } from "@account/core/utils/product_and_label_autoresize";
 import { X2ManyField, x2ManyField } from "@web/views/fields/x2many/x2many_field";
+import { useInputField } from "@web/views/fields/input_field_hook";
 
 export class ProductLabelSectionAndNoteListRender extends SectionAndNoteListRenderer {
 
@@ -139,6 +140,13 @@ export class ProductLabelSectionAndNoteField extends Many2OneField {
         useProductAndLabelAutoresize(this.labelNode, { targetParentName: this.props.name });
         this.productNode = useRef("productNodeRef");
         useProductAndLabelAutoresize(this.productNode, { targetParentName: this.props.name });
+
+        useInputField({
+            ref: this.labelNode,
+            fieldName: "name",
+            getValue: () => this.label,
+            parse: (value) => this.updateLabel(value) ?? this.props.record.data.name,
+        });
 
         useEffect(
             () => {
