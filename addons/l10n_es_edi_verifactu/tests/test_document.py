@@ -60,6 +60,23 @@ class TestL10nEsEdiVerifactuDocument(TestL10nEsEdiVerifactuCommon):
         }
         self.assertRecordValues(invoice, [expected_record_values])
 
+    def test_document_generation_without_errors(self):
+        "Asserts no error is raised during the generation of the document."
+        invoice = self._create_dummy_invoice(name='INV/2019/00026', invoice_date='2024-12-30')
+        credit_note = invoice._reverse_moves()
+        credit_note.action_post()
+
+        with self._mock_last_document(None):
+            credit_note._l10n_es_edi_verifactu_create_documents()[credit_note]
+
+        errors = ["There is no Veri*Factu document for the refunded record.", "The refund reason is not specified."]
+        expected_record_values = {
+            'l10n_es_edi_verifactu_state': False,
+            'l10n_es_edi_verifactu_warning': self._mock_format_document_generation_errors(errors),
+            'l10n_es_edi_verifactu_warning_level': 'danger',
+        }
+        self.assertRecordValues(credit_note, [expected_record_values])
+
     def test_certificate_issue(self):
         invoice = self._create_dummy_invoice()
         with self._mock_last_document(None):
