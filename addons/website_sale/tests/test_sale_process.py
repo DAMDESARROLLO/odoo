@@ -171,6 +171,7 @@ class TestSaleProcess(HttpCaseWithUserDemo, WebsiteSaleCommon, HttpCaseWithWebsi
         })
         self.start_tour("/shop", 'google_analytics_add_to_cart')
 
+<<<<<<< 266731af95ce6354219929204b1eaf37f6f4cd73
     def test_checkout_with_rewrite(self):
         # check that checkout page can be open with step rewritten
         self.env['website.rewrite'].create({
@@ -200,6 +201,23 @@ class TestSaleProcess(HttpCaseWithUserDemo, WebsiteSaleCommon, HttpCaseWithWebsi
         self.assertEqual(len(root.xpath(f'//a[@href="{previous_step.step_href}"]//span[text()="{previous_step.back_button_label}"]')), 1)
         self.assertEqual(len(root.xpath(f'//a[@name="website_sale_main_button"][not(@href)]//span[text()="{next_step.main_button_label}"]')), 1)
 
+||||||| b0203ae02d472bd7522bc21971f0e659766eaffe
+=======
+    def test_06_public_user_shop_repair(self):
+        """ Public user purchasing repair service products in website shop. """
+        if self.env['ir.module.module']._get('repair').state != 'installed':
+            self.skipTest("Repair is not installed")
+
+        self.env['product.template'].create({
+            'name': 'Test Repair Service',
+            'type': 'service',
+            'service_tracking': 'repair',
+            'sale_ok': True,
+            'is_published': True,
+        })
+        self.start_tour("/", 'shop_repair_product', login=None)
+
+>>>>>>> 3b8ffea0389e0b4f69496080f30000c319ffff57
     def test_update_same_address_billing_shipping_edit(self):
         ''' Phone field should be required when updating an adress for billing and shipping '''
         self.env['product.product'].create({
