@@ -134,12 +134,12 @@ class AccountAccruedOrdersWizard(models.TransientModel):
 
         self.ensure_one()
         move_lines = []
-        from_line = self.env.context.get('active_model') in ['purchase.order.line', 'sale.order.line']
-        if from_line:
-            lines = self.env[self.env.context['active_model']].with_company(self.company_id).browse(self.env.context['active_ids'])
+        active_model = self.env.context.get('active_model')
+        if active_model in ['purchase.order.line', 'sale.order.line']:
+            lines = self.env[active_model].with_company(self.company_id).browse(self.env.context['active_ids'])
             orders = lines.order_id
         else:
-            orders = self.env[self.env.context['active_model']].with_company(self.company_id).browse(self.env.context['active_ids'])
+            orders = self.env[active_model].with_company(self.company_id).browse(self.env.context['active_ids'])
             lines = orders.order_line.filtered(lambda x: x.product_id)
         is_purchase = orders._name == 'purchase.order'
 
