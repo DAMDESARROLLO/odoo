@@ -26,6 +26,7 @@ class HrEmployeeDeparture(models.Model):
         'hr.employee', string='Employee', required=True,
         default=_get_default_employee_id,
         domain=lambda self: self._get_domain_employee_id(),
+        ondelete="cascade",
     )
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -171,20 +172,18 @@ class HrEmployeeDeparture(models.Model):
                 continue
             to_archive_users += user
         if to_archive_users:
-            to_archive_users.action_archive()
+            to_archive_users.sudo().action_archive()
 
         for departure in self:
             employee = departure.employee_id
-            active_version = employee.version_id
-
             if departure.apply_date > fields.Date.today():
                 raise ValidationError(self.env._("The apply date isn't reached yet."))
 
             if departure.do_archive_employee and departure.employee_id.active:
                 employee.action_archive()
 
-            if departure.do_set_date_end and active_version.contract_date_start:
-                active_version.write({'contract_date_end': departure.departure_date})
+            if departure.do_set_date_end and employee.contract_date_start:
+                employee.sudo().write({'contract_date_end': departure.departure_date})
 
         self.state = 'done'
 
