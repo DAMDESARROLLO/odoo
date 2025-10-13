@@ -147,6 +147,7 @@ class BaseDocumentLayout(models.TransientModel):
             'company': self,
             'preview_css': preview_css,
             'is_html_empty': is_html_empty,
+            'forced_vat': self.vat,
         }
 
     @api.onchange('company_id')
