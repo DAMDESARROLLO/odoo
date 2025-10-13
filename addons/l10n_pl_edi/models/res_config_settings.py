@@ -64,3 +64,13 @@ class ResConfigSettings(models.TransientModel):
             'l10n_pl_refresh_token': refresh_token,
         })
         return {'type': 'ir.actions.client', 'tag': 'reload'}
+
+    def authenticate_using_peppol(self):
+        self.ensure_one()
+        ksef_service = self._get_ksef_api_service()
+        access_token = ksef_service.authenticate_peppol()
+        if not access_token:
+            raise UserError(_("Failed to retrieve access token via Peppol authentication."))
+
+        self.company_id.l10n_pl_access_token = access_token
+        return {'type': 'ir.actions.client', 'tag': 'reload'}

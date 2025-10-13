@@ -2,7 +2,7 @@ import logging
 from datetime import datetime
 
 from odoo import models, fields
-from odoo.tools import float_repr
+from odoo.tools import float_repr, float_is_zero
 
 _logger = logging.getLogger(__name__)
 
@@ -23,6 +23,15 @@ class AccountMove(models.Model):
     ksef_last_response = fields.Text(string='KSeF Last Response', readonly=True, copy=False)
 
     show_fa3_button = fields.Boolean(compute="_compute_show_fa3_button")
+
+    def _check_mandatory_fields(self):
+        errors = []
+        company = self.company_id
+        if not company.vat:
+            errors.append(_("You must have a VAT number to be able to issue e-invoices\n"))
+        if not company.country_id or not company.street and not company.city and not company.zip:
+            errors.append(_("Please complete the address of your company\n"))
+        return errors
 
     def _compute_show_fa3_button(self):
         for move in self:
@@ -48,6 +57,35 @@ class AccountMove(models.Model):
             adres_l2 = f"{partner.zip or ''} {partner.city or ''}".strip()
             return {'AdresL1': adres_l1, 'AdresL2': adres_l2}
 
+        def get_vat_number(vat):
+            if vat[:2].isdecimal():
+                return vat.replace(' ', '')
+            return vat[2:].replace(' ', '')
+
+        def get_vat_country(vat):
+            if not vat or vat[:2].isdecimal():
+                return False
+            return vat[:2].upper()
+
+        def get_amounts_from_tag(tax_tag_string):
+            if 'OSS' in tax_tag_string:
+                oss_tag = self.env['account.account.tag'].search([('name', '=', 'OSS'), ('applicability', '=', 'taxes')]) # or do self.env.ref('l10n_eu_oss.tag_oss') but check if installed
+                return - sum(
+                    self.line_ids.filtered(lambda line: any(tag in oss_tag for tag in line.tax_tag_ids) and (
+                        line.tax_ids if 'Base in tax_tag_string' else not line.tax_ids
+                    )).mapped('amount_currency'))
+            else:
+                tax_tags = self.env['account.account.tag']._get_tax_tags(tax_tag_string, self.env.ref('base.pl').id)
+                return - sum(self.line_ids.filtered(lambda line: any(tag in tax_tags for tag in line.tax_tag_ids)).mapped('amount_currency'))
+
+        def get_amounts_from_tag_in_PLN_currency(tax_group_id):
+            conversion_line = self.invoice_line_ids.sorted(lambda l: abs(l.balance), reverse=True)[0] if self.invoice_line_ids else None
+            conversion_rate = abs(conversion_line.balance / conversion_line.amount_currency) if self.currency_id != polish_currency and conversion_line else 1
+
+            tax_amount_currency = get_amounts_from_tag(tax_group_id) * conversion_rate
+            return tax_amount_currency
+
+        polish_currency = self.env.ref('base.PLN')
         invoice_lines_vals = []
         for index, line in enumerate(self.invoice_line_ids.filtered(lambda l: not l.display_type), start=1):
             uu_id = f"odo-line-{line.id}"
@@ -88,7 +126,14 @@ class AccountMove(models.Model):
             'RodzajFaktury': 'VAT',
             'invoice_lines': invoice_lines_vals,
             'tax_summary_vals': tax_summary_vals,
+            'float_repr': float_repr,
+            'float_is_zero': float_is_zero,
+            'get_vat_country': get_vat_country,
+            'get_vat_number': get_vat_number,
+            'get_amounts_from_tag': get_amounts_from_tag, # <-- FIXED
+            'get_amounts_from_tag_in_PLN_currency': get_amounts_from_tag_in_PLN_currency, # <-- FIXED
         }
+
 
     def _l10n_pl_ksef_render_xml(self):
         """
