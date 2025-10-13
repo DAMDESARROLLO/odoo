@@ -9,5 +9,12 @@ DEFAULT_PAYMENT_METHOD_CODES = {
     'bank_transfer',
     'virtual_account',
     'mobile_phone',
-    'gift_certificate',
+}
+
+# Mapping of payment method codes to Toss Payments codes.
+PAYMENT_METHODS_MAPPING = {
+    "card": "CARD",
+    "virtual_account": "VIRTUAL_ACCOUNT",
+    "bank_transfer": "TRANSFER",
+    "mobile_phone": "MOBILE_PHONE",
 }

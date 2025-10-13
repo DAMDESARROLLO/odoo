@@ -8,16 +8,16 @@
         <field name="inherit_id" ref="payment.payment_provider_form"/>
         <field name="arch" type="xml">
             <group name="provider_credentials" position="inside">
-                <group invisible="code != 'tosspayments'">
+                <group invisible="code != 'toss_payments'">
                     <field
-                        name="tosspayments_client_key"
+                        name="toss_payments_client_key"
                         string="Client Key"
-                        required="code == 'tosspayments' and state != 'disabled'"
+                        required="code == 'toss_payments' and state != 'disabled'"
                     />
                     <field
-                        name="tosspayments_secret_key"
+                        name="toss_payments_secret_key"
                         string="Secret Key"
-                        required="code == 'tosspayments' and state != 'disabled'"
+                        required="code == 'toss_payments' and state != 'disabled'"
                         password="True"
                     />
                 </group>

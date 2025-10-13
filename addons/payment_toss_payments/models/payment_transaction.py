@@ -14,7 +14,7 @@ class PaymentTransaction(models.Model):
 
     def _get_specific_processing_values(self, processing_values):
         """ Override of payment to return Toss-Payment-specific processing values. Adds
-        'products_description', a short description of products for customers, to processing values
+        'order_name', a short description of products for customers, to processing values
         sent to the payment form. The description is mandatory parameter for initializing Toss
         Payments SDK.
 
@@ -24,7 +24,7 @@ class PaymentTransaction(models.Model):
         :return: The dict of provider-specific processing values
         :rtype: dict
         """
-        if self.provider_code != 'tosspayments':
+        if self.provider_code != 'toss_payments':
             return super()._get_specific_processing_values(processing_values)
 
         product_ids = []
@@ -43,22 +43,22 @@ class PaymentTransaction(models.Model):
             ]
 
         if len(product_ids) > 0:
-            products_description = product_ids[0].name
+            order_name = product_ids[0].name
             if len(product_ids) > 1:
-                products_description += self.env._(" and %s other item(s)", len(product_ids) - 1)
+                order_name += self.env._(" and %s other item(s)", len(product_ids) - 1)
         else:
             # We should still pass non-empty string to initialize the payment wizard
-            products_description = "Unnamed product"
+            order_name = "Unnamed product"
 
-        customer_key = self.partner_id.commercial_partner_id.tosspayments_customer_key
+        customer_key = self.partner_id.commercial_partner_id.toss_payments_customer_key
         if not customer_key:
             customer_key = uuid4()
-            self.partner_id.commercial_partner_id.tosspayments_customer_key = customer_key
+            self.partner_id.commercial_partner_id.toss_payments_customer_key = customer_key
 
         return {
-            'products_description': products_description,
-            'partner_name': self.partner_name,
-            'partner_email': self.partner_email,
+            'order_name': order_name,
+            'partner_name': self.partner_name or "",
+            'partner_email': self.partner_email or "",
             'partner_phone': self.partner_phone,
             'customer_key': customer_key,
         }
@@ -69,14 +69,14 @@ class PaymentTransaction(models.Model):
 
         Note: `payment_data['orderId']` is base64 encoded `reference` value of the payment tx.
         """
-        if provider_code != 'tosspayments':
+        if provider_code != 'toss_payments':
             return super()._extract_reference(provider_code, payment_data)
 
         return base64.b64decode(payment_data['orderId'])
 
     def _extract_amount_data(self, payment_data):
         """ Override of `payment` to extract the amount and currency from the payment data. """
-        if self.provider_code != 'tosspayments':
+        if self.provider_code != 'toss_payments':
             return super()._extract_amount_data(payment_data)
 
         return {
@@ -92,7 +92,7 @@ class PaymentTransaction(models.Model):
         :param dict payment_data: The payment data sent by the provider.
         :return: None
         """
-        if self.provider_code != 'tosspayments':
+        if self.provider_code != 'toss_payments':
             return super()._apply_updates(payment_data)
 
         # At the point when this method is called, the API request to the payment provider returned

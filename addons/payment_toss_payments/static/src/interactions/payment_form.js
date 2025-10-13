@@ -23,7 +23,7 @@ patch(PaymentForm.prototype, {
      * @return {void}
      */
     async _prepareInlineForm(providerId, providerCode, paymentOptionId, paymentMethodCode, flow) {
-        if (providerCode !== 'tosspayments') {
+        if (providerCode !== 'toss_payments') {
             await super._prepareInlineForm(...arguments);
             return;
         }
@@ -36,37 +36,19 @@ patch(PaymentForm.prototype, {
     // #=== PAYMENT FLOW ===#
 
     async _processDirectFlow(providerCode, paymentOptionId, paymentMethodCode, processingValues) {
-        if (providerCode !== 'tosspayments') {
+        if (providerCode !== 'toss_payments') {
             await super._processDirectFlow(...arguments);
             return;
         }
 
         const radio = document.querySelector('input[name="o_payment_radio"]:checked');
-        const clientKey = radio.dataset['tosspaymentsClientKey'];
+        const inlineFormValues = JSON.parse(radio.dataset['tossPaymentsInlineFormValues']);
+        const clientKey = inlineFormValues.client_key;
         const customerKey = processingValues.customer_key;
+        const paymentMethod = inlineFormValues.toss_payments_pm_code;
 
         const tossPayments = TossPayments(clientKey);
         const payment = tossPayments.payment({ customerKey });
-
-        let paymentMethod
-        const paymentMethodMapping = {
-            "card": "CARD",
-            "virtual_account": "VIRTUAL_ACCOUNT",
-            "bank_transfer": "TRANSFER",
-            "mobile_phone": "MOBILE_PHONE",
-        }
-        if (paymentMethodCode in paymentMethodMapping) {
-            paymentMethod = paymentMethodMapping[paymentMethodCode]
-        }
-        else if (paymentMethodCode == "gift_certificate") {
-            paymentMethod = document.querySelector(
-                'input[name="gift_certificate_type"]:checked'
-            ).value
-        }
-        else {
-            this._enableButton();
-            this._displayErrorDialog(_t("Unknown payment method"));
-        }
 
         const paymentDetails = {
             method: paymentMethod,
@@ -75,15 +57,15 @@ patch(PaymentForm.prototype, {
                 value: processingValues.amount,
             },
             orderId: btoa(processingValues.reference),
-            orderName: processingValues.products_description,
-            successUrl: window.location.origin + "/payment/tosspayments/success",
-            failUrl: window.location.origin + "/payment/tosspayments/fail",
-            customerName: processingValues.partner_name || "",
-            customerEmail: processingValues.partner_email || "",
+            orderName: processingValues.order_name,
+            successUrl: window.location.origin + "/payment/toss-payments/success",
+            failUrl: window.location.origin + "/payment/toss-payments/fail",
+            customerName: processingValues.partner_name,
+            customerEmail: processingValues.partner_email,
         }
         // Toss Payments SDK does not accept invalid phone number and will throw error.
         // Note: customer name, email, and phone number are optional values that fills the optional
-        // data in the payment widget. It is safer to pass nothing if in doubt.
+        // data in the payment window. It is safer to pass nothing if in doubt.
         if (this.isValidKoreanPhoneNumber(processingValues.partner_phone)) {
             paymentDetails.customerMobilePhone = processingValues.partner_phone;
         }

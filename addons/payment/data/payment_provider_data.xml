@@ -454,7 +454,7 @@
         />
     </record>
 
-    <record id="payment_provider_tosspayments" model="payment.provider">
+    <record id="payment_provider_toss_payments" model="payment.provider">
         <field name="name">Toss Payments</field>
         <field name="image_128" type="base64" file="payment_toss_payments/static/description/icon.png"/>
         <field name="module_id" ref="base.module_payment_toss_payments"/>
@@ -464,7 +464,6 @@
                          ref('payment.payment_method_mobile_phone'),
                          ref('payment.payment_method_virtual_account'),
                          ref('payment.payment_method_bank_transfer'),
-                         ref('payment.payment_method_gift_certificate'),
                      ])]"
         />
     </record>

@@ -1240,20 +1240,6 @@
         />
     </record>
 
-    <record id="payment_method_gift_certificate" model="payment.method">
-        <field name="name">Gift Certificate</field>
-        <field name="code">gift_certificate</field>
-        <field name="sequence">1000</field>
-        <field name="active">False</field>
-        <field name="image" type="base64" file="payment/static/img/gift_certificate.png"/>
-        <field name="support_tokenization">False</field>
-        <field name="support_express_checkout">False</field>
-        <field name="support_manual_capture">none</field>
-        <field name="support_refund">none</field>
-        <field name="supported_country_ids" eval="[Command.set([ref('base.kr')])]" />
-        <field name="supported_currency_ids" eval="[Command.set([ref('base.KRW')])]" />
-    </record>
-
     <record id="payment_method_gopay" model="payment.method">
         <field name="name">GoPay</field>
         <field name="code">gopay</field>

@@ -9,18 +9,18 @@ _logger = get_payment_logger(__name__)
 
 
 class TossPaymentController(http.Controller):
-    @http.route('/payment/tosspayments/success', type='http', auth='public')
+    @http.route('/payment/toss-payments/success', type='http', auth='public')
     def handleValidationSuccess(self, **payment_data):
         """ Process payment after validation from Toss SDK is successful.
 
         This controller endpoint should be accessed via Toss SDK's successUrl redirection. The
-        method handles payment usingToss API.
+        method handles payment using Toss API.
 
         :param dict payment_data: The dict data of successUrl's query parameter.
         Expected keys = ["orderId", "paymentKey", "amount"]
         """
         tx_sudo = request.env['payment.transaction'].sudo() \
-            ._search_by_reference('tosspayments', payment_data)
+            ._search_by_reference('toss_payments', payment_data)
 
         if not tx_sudo:
             reference = base64.b64decode(payment_data['orderId'])
@@ -43,10 +43,10 @@ class TossPaymentController(http.Controller):
             tx_sudo._set_error(e)
             return request.redirect('/payment/status')
 
-        tx_sudo._process('tosspayments', res)
+        tx_sudo._process('toss_payments', res)
         return request.redirect('/payment/status')
 
-    @http.route('/payment/tosspayments/fail', type='http', auth='public')
+    @http.route('/payment/toss-payments/fail', type='http', auth='public')
     def handleValidationFail(self, **error_data):
         """ Handle unsuccessful validation from Toss SDK.
 
@@ -54,7 +54,7 @@ class TossPaymentController(http.Controller):
         Expected keys = ["code", "message", "orderId"]
         """
         tx_sudo = request.env['payment.transaction'].sudo() \
-            ._search_by_reference('tosspayments', error_data)
+            ._search_by_reference('toss_payments', error_data)
 
         if not tx_sudo:
             reference = base64.b64decode(error_data['orderId'])
