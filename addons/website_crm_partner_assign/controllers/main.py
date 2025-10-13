@@ -377,7 +377,7 @@ class WebsiteCrmPartnerAssign(WebsitePartnership, GoogleMap):
             references_per_page=self._references_per_page,
             **post
         )
-        return request.render("website_crm_partner_assign.index_layout", values, status=values.get('partners') and 200 or 404)
+        return request.render("website_crm_partner_assign.index", values, status=values.get('partners') and 200 or 404)
 
     # Do not use semantic controller due to sudo()
     @http.route()
@@ -404,5 +404,5 @@ class WebsiteCrmPartnerAssign(WebsitePartnership, GoogleMap):
                     'current_grade': current_grade,
                     'current_country': current_country
                 }
-                return request.render("website_crm_partner_assign.partner_page", values)
+                return request.render("website_crm_partner_assign.partner", values)
         raise request.not_found()

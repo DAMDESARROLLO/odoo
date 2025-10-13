@@ -6,9 +6,9 @@
     'summary': 'Publish your partners on your website',
     'version': '1.0',
     'description': """
-This module allows to publish your resellers/partners on your website.
+This module allows to publish your members/partners on your website.
 
-To publish a partner, set a *Level* in their contact form (in the Partner Assignment section) and click the *Publish* button.
+To publish a member, set a *Level* in their contact form and click the *Publish* button.
     """,
     'depends': ['partnership', 'website_partner'],
     'data': [

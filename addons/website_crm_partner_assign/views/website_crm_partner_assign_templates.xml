@@ -2,13 +2,13 @@
 <odoo>
 
 <!-- Page -->
-<template id="index_layout" inherit_id="website_partnership.index_layout" name="Find Resellers">
+<template id="index" inherit_id="website_partnership.index_layout" name="Find Resellers">
     <xpath expr="//t[@t-set='additional_title']" position="replace">
         <t t-set="additional_title">Resellers</t>
     </xpath>
 </template>
 
-<template id="index" inherit_id="website_partnership.index">
+<template id="index_content" inherit_id="website_partnership.index">
     <xpath expr="//h1[@id='page_title']" position="replace">
         <h1 id="page_title" class="me-auto mb-0 h4">
             <span>Find a partner</span>
@@ -61,7 +61,7 @@
     </xpath>
 </template>
 
-<template id="countries_setting" inherit_id="website_crm_partner_assign.index" name="Countries">
+<template id="countries_setting" inherit_id="website_crm_partner_assign.index_content" name="Countries">
     <xpath expr="//div[@id='top_section_button_middle_pos']" position="after">
         <div class="dropdown d-none d-lg-block">
             <button type="button" class="dropdown-toggle btn btn-light" data-bs-toggle="dropdown" title="Filter by country" aria-label="Filter by country" aria-expanded="false">
@@ -88,7 +88,7 @@
     </xpath>
 </template>
 
-<template id='index_filter_by_industry' customize_show="True" active='False' name="Filter Industries" inherit_id="index">
+<template id='index_filter_by_industry' customize_show="True" active='False' name="Filter Industries" inherit_id="index_content">
     <xpath expr="//t[@t-set='all_categories_label']" position="before">
         <div class="dropdown d-none d-lg-block">
             <a role="button" href="#" data-bs-toggle="dropdown" class="dropdown-toggle btn btn-light" aria-expanded="true" aria-label="Open industries dropdown">
@@ -169,7 +169,7 @@
     </xpath>
 </template>
 
-<template id="partner_page" inherit_id="website_partnership.partner_page">
+<template id="partner" inherit_id="website_partnership.partner_page">
     <xpath expr="//t[@t-call='website_partnership.partner_detail']" position="inside">
         <t t-set="right_column">
             <div id="right_column"><t t-call="website_crm_partner_assign.references_block"/></div>

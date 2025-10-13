@@ -7,7 +7,7 @@
     'summary': 'Publish your resellers/partners and forward leads to them',
     'version': '1.2',
     'description': """
-This module allows  to forward incoming leads/opportunities to them.
+This module allows to forward incoming leads/opportunities to your resellers/partners.
 
 Forwarding leads can be done for one or several leads at a time. The action is available in the *Assigned Partner* section of the lead/opportunity form view and in the *Action* menu of the list view.
 
