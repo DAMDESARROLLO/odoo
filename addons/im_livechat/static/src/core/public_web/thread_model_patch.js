@@ -12,7 +12,6 @@ patch(Thread.prototype, {
                 return this.channel?.channel_type === "livechat" ? this.store.discuss : null;
             },
         });
-        this.country_id = fields.One("res.country");
         this.livechat_channel_id = fields.One("im_livechat.channel", { inverse: "threads" });
     },
     _computeDiscussAppCategory() {
