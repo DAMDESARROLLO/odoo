@@ -12,7 +12,7 @@ import { RecipientsInput } from "@mail/core/web/recipients_input";
 import { SearchMessageInput } from "@mail/core/common/search_message_input";
 import { SearchMessageResult } from "@mail/core/common/search_message_result";
 import { KeepLast } from "@web/core/utils/concurrency";
-import { status, useEffect } from "@odoo/owl";
+import { status, toRaw, useEffect } from "@odoo/owl";
 
 import { _t } from "@web/core/l10n/translation";
 import { browser } from "@web/core/browser/browser";
@@ -401,6 +401,13 @@ patch(Chatter.prototype, {
 
     onSuggestedRecipientAdded(thread) {
         this.load(thread, ["suggestedRecipients"]);
+    },
+
+    autoSendAt(scheduledMessage) {
+        if (!this.state.thread.pendingPostScheduledMessages.includes(scheduledMessage.id)) {
+            return;
+        }
+        return scheduledMessage.scheduled_date.minus({ seconds: 5 }).ts;
     },
 
     async onUploaded(data) {
