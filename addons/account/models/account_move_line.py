@@ -1590,6 +1590,7 @@ class AccountMoveLine(models.Model):
         container = {'records': self}
         move_container = {'records': moves}
         with moves._check_balanced(move_container),\
+             self.env.protecting(self.env['account.move']._get_protected_vals({}, moves)), \
              ExitStack() as exit_stack,\
              moves._sync_dynamic_lines(move_container),\
              self._sync_invoice(container):
