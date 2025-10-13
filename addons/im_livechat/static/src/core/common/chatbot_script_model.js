@@ -1,14 +1,13 @@
-import { Record, fields } from "@mail/core/common/record";
+import { ChatbotScript } from "@mail/core/common/model_definitions";
+import { patch } from "@web/core/utils/patch";
 
-export class ChatbotScript extends Record {
-    static _name = "chatbot.script";
-    static id = "id";
-
-    /** @type {number} */
-    id;
-    /** @type {string} */
-    title;
-    isLivechatTourRunning = false;
-    operator_partner_id = fields.One("res.partner");
+/** @type {import("models").ChatbotScript} */
+function setup() {
+    this.isLivechatTourRunning = false;
 }
-ChatbotScript.register();
+patch(ChatbotScript.prototype, {
+    setup() {
+        super.setup(...arguments);
+        setup.call(this);
+    },
+});

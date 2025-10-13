@@ -1,4 +1,4 @@
-import { LivechatChannel } from "@im_livechat/core/common/livechat_channel_model";
+import { ImLivechatChannel } from "@mail/core/common/model_definitions";
 import { fields } from "@mail/core/common/record";
 
 import { patch } from "@web/core/utils/patch";
@@ -23,4 +23,4 @@ const livechatChannelPatch = {
         this.threads = fields.Many("mail.thread", { inverse: "livechat_channel_id" });
     },
 };
-patch(LivechatChannel.prototype, livechatChannelPatch);
+patch(ImLivechatChannel.prototype, livechatChannelPatch);
