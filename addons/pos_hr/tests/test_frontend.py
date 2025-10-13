@@ -127,7 +127,7 @@ class TestUi(TestPosHrHttpCommon):
         self.admin.pin = "1234"
         self.start_pos_tour(
             "PosHrTourAdminLoginWithPin",
-            login="pos_admin"
+            login="pos_admin",
         )
 
     def test_employee_selection_screen_when_employees_have_no_pin(self):
