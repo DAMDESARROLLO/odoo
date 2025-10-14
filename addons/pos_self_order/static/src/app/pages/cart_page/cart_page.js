@@ -258,6 +258,7 @@ export class CartPage extends Component {
         if (line.qty <= 0) {
             this.removeLine(line);
         }
+        this.selfOrder.currentOrder.recomputeOrderData();
     }
 
     getCustomValue(line, attr) {
