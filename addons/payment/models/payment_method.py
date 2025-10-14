@@ -226,7 +226,7 @@ class PaymentMethod(models.Model):
             raise UserError(_("You cannot delete the default payment method."))
         for record in self:
             if len(record.provider_ids) > 0:
-                raise UserError(_("You cannot delete a payment method that is linked to a provider."))
+                raise UserError(_("You cannot delete a payment method linked to a provider."))
 
     # === BUSINESS METHODS === #
 
