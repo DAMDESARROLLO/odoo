@@ -3,7 +3,15 @@ import {
     StateChangeManager,
     useEmbeddedState,
 } from "@html_editor/others/embedded_component_utils";
-import { Component, onMounted, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
+import {
+    Component,
+    onMounted,
+    onWillUnmount,
+    onWillStart,
+    useEffect,
+    useRef,
+    useState,
+} from "@odoo/owl";
 import { loadBundle } from "@web/core/assets";
 import { cookie } from "@web/core/browser/cookie";
 import {
@@ -71,6 +79,10 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
                 }
             }
             didAssetsLoad.then(this.highlight.bind(this));
+        });
+
+        onWillUnmount(() => {
+            this.props.codeToolbar.close();
         });
 
         // Activate/deactivate the code toolbar.
