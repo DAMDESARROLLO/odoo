@@ -536,7 +536,9 @@
                                     />
                                 </h6>
                                 <button
-                                    class="js_add_suggested_products btn btn-primary text-nowrap"
+                                    name="add_to_cart"
+                                    class="btn btn-primary text-nowrap"
+                                    data-action="buy_now"
                                     t-att-data-product-id="product.id"
                                     t-att-data-product-template-id="product.product_tmpl_id.id"
                                     t-att-data-product-type="product.type"
