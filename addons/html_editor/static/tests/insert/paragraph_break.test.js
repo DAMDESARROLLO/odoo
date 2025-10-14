@@ -138,20 +138,23 @@ describe("Selection collapsed", () => {
                 // highlighted and the focus is in the textarea.
                 await animationFrame();
             };
+            const wrappedHighlightedPre = (params) =>
+                wrapInPlaceholders(highlightedPre(params), {
+                    trailParams: { margins: { top: -9, bottom: 8 } },
+                });
+
             beforeEach(patchPrism);
 
             test("should insert a line break within the pre", async () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abcd</pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "abcd" })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "abcd" }),
                     stepFunction: testEnterInCodeBlock(2), // "ab[]cd"
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({
-                            value: "ab\ncd",
-                            textareaRange: 3, // "ab\n[]cd"
-                        })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({
+                        value: "ab\ncd",
+                        textareaRange: 3, // "ab\n[]cd"
+                    }),
                     contentAfter: `<pre data-language-id="plaintext">ab<br>cd</pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -160,15 +163,13 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abc</pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "abc" })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "abc" }),
                     stepFunction: testEnterInCodeBlock(3), // "abc[]"
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({
-                            value: "abc\n",
-                            preHtml: "abc<br><br>",
-                            textareaRange: 4, // "abc\n[]"
-                        })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({
+                        value: "abc\n",
+                        preHtml: "abc<br><br>",
+                        textareaRange: 4, // "abc\n[]"
+                    }),
                     contentAfter: `<pre data-language-id="plaintext">abc<br><br></pre>[]`,
                     config: configWithEmbeddings,
                 });

@@ -747,6 +747,10 @@ describe("Selection collapsed", () => {
                 // highlighted and the focus is in the textarea.
                 await animationFrame();
             };
+            const wrappedHighlightedPre = (params) =>
+                wrapInPlaceholders(highlightedPre(params), {
+                    trailParams: { margins: { top: -9, bottom: 8 } },
+                });
 
             beforeEach(patchPrism);
 
@@ -754,11 +758,9 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abcd</pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "abcd" })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "abcd" }),
                     stepFunction: testDeleteInCodeBlock(2), // "ab[]cd"
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "abd", textareaRange: 2 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({ value: "abd", textareaRange: 2 }),
                     contentAfter: `<pre data-language-id="plaintext">abd</pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -768,11 +770,12 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     abcd</pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "     abcd" })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "     abcd" }),
                     stepFunction: testDeleteInCodeBlock(7), // "     ab[]cd"
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "     abd", textareaRange: 7 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({
+                        value: "     abd",
+                        textareaRange: 7,
+                    }),
                     contentAfter: `<pre data-language-id="plaintext">     abd</pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -782,11 +785,12 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abcd     </pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "abcd     " })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "abcd     " }),
                     stepFunction: testDeleteInCodeBlock(2), // "ab[]cd     "
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "abd     ", textareaRange: 2 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({
+                        value: "abd     ",
+                        textareaRange: 2,
+                    }),
                     contentAfter: `<pre data-language-id="plaintext">abd     </pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -796,13 +800,12 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     abcd     </pre>",
-                    contentBeforeEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "     abcd     " })
-                    ),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "     abcd     " }),
                     stepFunction: testDeleteInCodeBlock(7), // "     ab[]cd     "
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "     abd     ", textareaRange: 7 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({
+                        value: "     abd     ",
+                        textareaRange: 7,
+                    }),
                     contentAfter: `<pre data-language-id="plaintext">     abd     </pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -812,11 +815,9 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     ab</pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "     ab" })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "     ab" }),
                     stepFunction: testDeleteInCodeBlock(2), // "  []   ab"
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "    ab", textareaRange: 2 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({ value: "    ab", textareaRange: 2 }),
                     contentAfter: `<pre data-language-id="plaintext">    ab</pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -826,11 +827,9 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>ab\ncd</pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "ab\ncd" })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "ab\ncd" }),
                     stepFunction: testDeleteInCodeBlock(2), // "ab[]\ncd"
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "abcd", textareaRange: 2 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({ value: "abcd", textareaRange: 2 }),
                     contentAfter: `<pre data-language-id="plaintext">abcd</pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -840,7 +839,7 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     ab</pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "     ab" })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "     ab" }),
                     stepFunction: async (editor) => {
                         await testDeleteInCodeBlock(0)(editor); // "[]     ab"
                         await testDeleteInCodeBlock(0)(editor); // "[]    ab"
@@ -848,9 +847,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(0)(editor); // "[]  ab"
                         await testDeleteInCodeBlock(0)(editor); // "[] ab"
                     },
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "ab", textareaRange: 0 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({ value: "ab", textareaRange: 0 }),
                     contentAfter: `<pre data-language-id="plaintext">ab</pre>[]`,
                     config: configWithEmbeddings,
                 });
@@ -860,7 +857,7 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>ab     </pre>",
-                    contentBeforeEdit: wrapInPlaceholders(highlightedPre({ value: "ab     " })),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "ab     " }),
                     stepFunction: async (editor) => {
                         await testDeleteInCodeBlock(2)(editor); // "ab[]     "
                         await testDeleteInCodeBlock(2)(editor); // "ab[]    "
@@ -868,9 +865,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(2)(editor); // "ab[]  "
                         await testDeleteInCodeBlock(2)(editor); // "ab[] "
                     },
-                    contentAfterEdit: wrapInPlaceholders(
-                        highlightedPre({ value: "ab", textareaRange: 2 })
-                    ),
+                    contentAfterEdit: wrappedHighlightedPre({ value: "ab", textareaRange: 2 }),
                     contentAfter: `<pre data-language-id="plaintext">ab</pre>[]`,
                     config: configWithEmbeddings,
                 });
