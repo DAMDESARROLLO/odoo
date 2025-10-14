@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 from odoo import fields, Command
 from odoo.models import BaseModel
-from odoo.tests import Form, HttpCase, new_test_user, tagged
+from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools.float_utils import float_round
 
 from odoo.addons.product.tests.common import ProductCommon
@@ -539,6 +539,11 @@ class AccountTestInvoicingCommon(ProductCommon):
         """
         This method is deprecated. Please call ``_create_invoice`` instead.
         """
+        if isinstance(taxes, list):
+            sum_tax = cls.env['account.tax']
+            for tax in taxes:
+                sum_tax += tax
+            taxes = sum_tax
         invoice_line_ids = [
             cls._prepare_invoice_line(product_id=product, tax_ids=taxes)
             for product in (products or [])
@@ -822,15 +827,15 @@ class AccountTestInvoicingCommon(ProductCommon):
     def _apply_sale_order_discount(cls, sale_order, amount_type: str, amount: float):
         """
         :param sale_order:      The SO as a sale.order record.
-        :param amount_type:     The type of the global discount: 'percent' or 'fixed'.
+        :param amount_type:     The type of the global discount: 'percent', 'all' (also percentage), or 'fixed'.
         :param amount:          The amount to consider.
-                                For 'percent', it should be a percentage [0-100].
+                                For 'percent' and 'all', it should be a percentage [0-100].
                                 For 'fixed', any amount.
         """
         cls.ensure_installed('sale')
 
-        if amount_type == 'percent':
-            discount_type = 'so_discount'
+        if amount_type in ('percent', 'all'):
+            discount_type = 'so_discount' if amount_type == 'percent' else 'sol_discount'
             discount_percentage = amount / 100.0
             discount_amount = None
         else:  # amount_type == 'fixed'

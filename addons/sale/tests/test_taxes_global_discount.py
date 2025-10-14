@@ -55,12 +55,7 @@ class TestTaxesGlobalDiscountSale(TestTaxCommonSale, TestTaxesGlobalDiscount):
         }])
 
         # Put a discount of 30% on all SO lines.
-        wizard = self.env['sale.order.discount'].create({
-            'sale_order_id': so.id,
-            'discount_type': 'sol_discount',
-            'discount_percentage': 0.3,
-        })
-        wizard.action_apply_discount()
+        wizard = self._apply_sale_order_discount(so, 'all', 30)
 
         self.assertRecordValues(so.order_line, [
             {'name': 'line_1', 'discount': 30.0},
@@ -92,15 +87,7 @@ class TestTaxesGlobalDiscountSale(TestTaxCommonSale, TestTaxesGlobalDiscount):
 
     def test_cumulative_global_discounts(self):
         product = self.company_data['product_order_cost']
-        so = self.env['sale.order'].create({
-            'partner_id': self.partner_a.id,
-            'order_line': [Command.create({
-                'name': 'line_1',
-                'product_id': product.id,
-                'price_unit': 2000.0,
-            })],
-        })
-        so.action_confirm()
+        so = self._create_sale_order_one_line(name='line_1', product_id=product, price_unit=2000.0)
         self.assertRecordValues(so, [{
             'amount_untaxed': 2000.0,
             'amount_tax': 0.0,
@@ -108,12 +95,7 @@ class TestTaxesGlobalDiscountSale(TestTaxCommonSale, TestTaxesGlobalDiscount):
         }])
 
         # Put a discount of 25%.
-        wizard = self.env['sale.order.discount'].create({
-            'sale_order_id': so.id,
-            'discount_type': 'so_discount',
-            'discount_percentage': 0.25,
-        })
-        wizard.action_apply_discount()
+        wizard = self._apply_sale_order_discount(so, 'percent', 25)
 
         self.assertRecordValues(so.order_line, [
             {'price_unit': 2000.0},
