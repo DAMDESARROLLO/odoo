@@ -1950,6 +1950,25 @@ def _optimize_merge_not_any(cls, conditions, model):
     return [DomainCondition(base.field_expr, base.operator, sub_domain), *other_conditions]
 
 
+@nary_condition_optimization(['like'], ['char', 'text'])
+@nary_condition_optimization(['ilike'], ['char', 'text'])
+@nary_condition_optimization(['=like'], ['char', 'text'])
+@nary_condition_optimization(['=ilike'], ['char', 'text'])
+def _optimize_ilike_operators(cls, conditions, model):
+    """Merge (=)(i)like conditions: manage at the end to avoid complexify search method """
+    if cls is DomainAnd:
+        return conditions
+
+    base = conditions[0]
+    values = []
+    for cond in conditions:
+        if isinstance(cond.value, Iterable):
+            values.extend(cond.value)
+        else:
+            values.append(cond.value)
+    return [DomainCondition(base.field_expr, base.operator, values)]
+
+
 @nary_optimization
 def _optimize_same_conditions(cls, conditions, model):
     """Merge (adjacent) conditions that are the same.
