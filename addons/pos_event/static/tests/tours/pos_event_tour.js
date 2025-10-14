@@ -40,3 +40,35 @@ registry.category("web_tour.tours").add("SellingEventInPos", {
             ReceiptScreen.clickNextOrder(),
         ].flat(),
 });
+
+registry.category("web_tour.tours").add("SellingEventInPosWithIdentificationQuestions", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            ProductScreen.clickDisplayedProduct("My Awesome Event"),
+            EventTourUtils.increaseQuantityOfTicket("Ticket VIP"),
+            EventTourUtils.increaseQuantityOfTicket("Ticket VIP"),
+            Dialog.confirm(),
+            EventTourUtils.answerGlobalTextInputQuestion("QuestionNameGroup", "nameGroup"),
+            EventTourUtils.answerTicketTextInputQuestion("1", "QuestionNameIndividual", "name1"),
+            EventTourUtils.answerTicketSelectQuestion("1", "QuestionSimpleChoice", "QSC-Answer1"),
+            EventTourUtils.answerTicketTextInputQuestion(
+                "2",
+                "QuestionCompanyNameIndividual1",
+                "company2a"
+            ),
+            EventTourUtils.answerTicketTextInputQuestion(
+                "2",
+                "QuestionCompanyNameIndividual2",
+                "company2b"
+            ),
+            EventTourUtils.answerTicketSelectQuestion("2", "QuestionSimpleChoice", "QSC-Answer2"),
+            Dialog.confirm(),
+            ProductScreen.totalAmountIs("400.00"),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Bank", true, { remaining: "0.00" }),
+            PaymentScreen.clickValidate(),
+            ReceiptScreen.isShown(),
+        ].flat(),
+});
