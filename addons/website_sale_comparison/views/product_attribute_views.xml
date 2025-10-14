@@ -19,7 +19,11 @@
         <field name="priority" eval="8"/>
         <field name="arch" type="xml">
             <field name="visibility" position="before">
-                <field name="category_id" class="w-25"/>
+                <group>
+                    <group name="category_field">
+                        <field name="category_id"/>
+                    </group>
+                </group>
             </field>
         </field>
     </record>
