@@ -17,6 +17,13 @@ export class PaymentVivaCom extends PaymentInterface {
 
     setup() {
         super.setup(...arguments);
+        this.connectWebSocket("VIVA_COM_LATEST_RESPONSE", () => {
+            const pendingLine = this.pos.getPendingPaymentLine("viva_com");
+
+            if (pendingLine) {
+                pendingLine.payment_method_id.payment_terminal.handleVivaComStatusResponse();
+            }
+        });
         this.paymentLineResolvers = {};
     }
     sendPaymentRequest(uuid) {
@@ -80,7 +87,7 @@ export class PaymentVivaCom extends PaymentInterface {
             sessionId: line.viva_com_session_id,
             parentSessionId: line.uiState.vivaComParentSessionId,
             terminalId: line.payment_method_id.viva_com_terminal_id,
-            cashRegisterId: this.pos.getCashier().name,
+            cashRegisterId: this.pos.config.uuid,
             amount: roundPrecision(Math.abs(line.amount * 100)),
             currencyCode: this.pos.currency.iso_numeric.toString(),
             merchantReference: line.viva_com_session_id + "/" + this.pos.session.id,

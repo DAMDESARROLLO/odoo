@@ -88,4 +88,18 @@ export class PaymentInterface {
      * progress payments.
      */
     close() {}
+
+    /**
+     * This method is a helper for the payment terminal to
+     * subscribe to its corresponding bus messages in the backend,
+     * enabling webhook payment confirmations.
+     *
+     * @param {string} channel - The message channel to subscribe to
+     * @param {(message) => void} callback - The callback to run
+     */
+    connectWebSocket(channel, callback) {
+        if (!this.pos.data.channels.some((channelInfo) => channelInfo.channel === channel)) {
+            this.pos.data.connectWebSocket(channel, callback);
+        }
+    }
 }
