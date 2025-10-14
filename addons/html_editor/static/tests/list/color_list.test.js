@@ -7,6 +7,7 @@ import {
     toggleUnorderedList,
 } from "../_helpers/user_actions";
 import { execCommand } from "../_helpers/userCommands";
+import { unformat } from "../_helpers/format";
 
 test("should apply color to completely selected list item", async () => {
     await testEditor({
@@ -164,6 +165,78 @@ test("should remove color from partially selected list item", async () => {
         stepFunction: (editor) => execCommand(editor, "removeFormat"),
         contentAfter:
             '<ol><li style="color: rgb(255, 0, 0);">ab<font class="o_default_color">[cd]</font>ef</li></ol>',
+    });
+});
+
+test("should remove color from fully selected list item with nested list", async () => {
+    await testEditor({
+        contentBefore: unformat(`
+            <ol>
+                <li class="text-o-color-1">
+                    <p>[abc</p>
+                    <ol class="o_default_color">
+                        <li class="text-o-color-1">def</li>
+                    </ol>
+                </li>
+                <li class="text-o-color-1">ghi]</li>
+            </ol>
+        `),
+        stepFunction: (editor) => execCommand(editor, "removeFormat"),
+        contentAfterEdit: unformat(`
+            <ol>
+                <li>
+                    <p>[abc</p>
+                    <ol>
+                        <li>def</li>
+                    </ol>
+                </li>
+                <li>ghi]</li>
+            </ol>
+        `),
+    });
+});
+
+test("should remove color from partially selected text inside list item", async () => {
+    await testEditor({
+        contentBefore: `<ul><li class="text-o-color-1">a[b]c</li></ul>`,
+        stepFunction: (editor) => execCommand(editor, "removeFormat"),
+        contentAfter: `<ul><li class="text-o-color-1">a<font class="o_default_color">[b]</font>c</li></ul>`,
+    });
+});
+
+test("should remove gradient from partially selected text inside list item", async () => {
+    await testEditor({
+        contentBefore: unformat(`
+            <ul>
+                <li class="text-gradient" style="background-image: linear-gradient(135deg, rgb(255, 204, 51) 0%, rgb(226, 51, 255) 100%);">
+                    a[b]c
+                </li>
+            </ul>
+        `),
+        stepFunction: (editor) => execCommand(editor, "removeFormat"),
+        contentAfter: unformat(`
+            <ul>
+                <li class="text-gradient" style="background-image: linear-gradient(135deg, rgb(255, 204, 51) 0%, rgb(226, 51, 255) 100%);">
+                    a<font class="o_default_color">[b]</font>c
+                </li>
+            </ul>
+        `),
+    });
+});
+
+test("should remove gradient from fully selected list item", async () => {
+    await testEditor({
+        contentBefore: unformat(`
+            <ul>
+                <li class="text-gradient" style="background-image: linear-gradient(135deg, rgb(255, 204, 51) 0%, rgb(226, 51, 255) 100%);">
+                    [abc]
+                </li>
+            </ul>
+        `),
+        stepFunction: (editor) => execCommand(editor, "removeFormat"),
+        contentAfter: unformat(`
+            <ul><li>[abc]</li></ul>
+        `),
     });
 });
 
