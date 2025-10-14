@@ -96,6 +96,9 @@ patch(OrderPaymentValidation.prototype, {
             }
             return agg;
         }, {});
+        for (const couponId in couponData) {
+            couponData[couponId].earned_points = couponData[couponId].points;
+        }
         for (const line of rewardLines) {
             const reward = line.reward_id;
             const couponId = line.coupon_id.id;
@@ -116,7 +119,6 @@ patch(OrderPaymentValidation.prototype, {
             if (!couponData[couponId].line_codes.includes(line.reward_identifier_code)) {
                 !couponData[couponId].line_codes.push(line.reward_identifier_code);
             }
-            couponData[couponId].earned_points = couponData[couponId].points;
             couponData[couponId].points -= line.points_cost;
         }
         // We actually do not care about coupons for 'current' programs that did not claim any reward, they will be lost if not validated

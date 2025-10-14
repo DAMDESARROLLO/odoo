@@ -144,7 +144,7 @@ class LoyaltyHistory(models.Model):
         for line in sorted_lines:
             used = line.issued - line.available_issued_points
             # Skip refund to the lines which are already expired.
-            # deduct the used points from the refund total to avoid reviving them.
+            # deduct such points from the refund total to avoid reviving them.
             if line.expiration_date and line.expiration_date < today:
                 points_to_refund -= used
                 line.card_id.points -= used

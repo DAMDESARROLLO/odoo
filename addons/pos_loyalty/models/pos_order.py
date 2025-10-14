@@ -60,7 +60,8 @@ class PosOrder(models.Model):
         reward_redemptions = []
         for coupon in coupon_data:
             card_id = id_mapping.get(int(coupon['card_id']), False) or int(coupon['card_id'])
-            if not self.env['loyalty.card'].browse(card_id).exists():
+            loyalty_card = self.env['loyalty.card'].browse(card_id)
+            if not loyalty_card.exists():
                 continue
             issued = coupon['won']
             cost = coupon['spent']
@@ -169,6 +170,7 @@ class PosOrder(models.Model):
                 'card_id': coupon_id,
                 'spent': -coupon_vals['points'] if coupon_vals['points'] < 0 else 0,
                 'won': coupon_vals['points'] if coupon_vals['points'] > 0 else 0,
+                'points_to_redeem': coupon_vals.get('earned_points', 0) - coupon_vals.get('points', 0),
             }
             for coupon_id, coupon_vals in coupon_data.items()
         ]
@@ -285,7 +287,7 @@ class PosOrder(models.Model):
         # to prevent duplicates, it is necessary to check if the history line already exists
         items_to_remove = []
         for coupon_id, coupon_vals in coupon_data.items():
-            existing_history = self.env['loyalty.history'].search_count([
+            existing_history = self.env['loyalty.history'].with_context(active_test=False).search_count([
                 ('card_id.program_id', '=', coupon_vals['program_id']),
                 ('order_model', '=', self._name),
                 ('order_id', '=', self.id),

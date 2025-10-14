@@ -209,6 +209,7 @@ class SaleOrder(models.Model):
         res = super()._action_cancel()
         redemption_records = []
         loyalty_history = self.env['loyalty.history']
+        today = fields.Date.today()
 
         # Add/remove the points to our coupons
         for coupon, points in previously_confirmed.filtered(
@@ -222,9 +223,6 @@ class SaleOrder(models.Model):
             used_points = points['used']
             net_changes = issued_points - used_points
 
-            # Adjust coupon total points
-            coupon.points -= net_changes
-
             order_history_line = loyalty_history.with_context(active_test=False).search([
                 ('card_id', '=', coupon.id),
                 ('order_model', '=', self._name),
@@ -234,8 +232,17 @@ class SaleOrder(models.Model):
             # Represents the number of points utilized either within this order or by other orders.
             consumed = order_history_line.issued - order_history_line.available_issued_points
 
+            is_expired = (
+                order_history_line.expiration_date
+                and order_history_line.expiration_date < today
+            )
+
             if order_history_line:
                 order_history_line.sudo().unlink()
+
+            # Update coupon total points only for history lines that are not expired
+            if not is_expired:
+                coupon.points -= net_changes
 
             # If order getting cancelled had its issued points already spent elsewhere,
             # we try to redeem from other available issuer lines to cover the debt.
