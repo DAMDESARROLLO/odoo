@@ -63,7 +63,7 @@
             </BuilderSelect>
         </BuilderRow>
         <!-- Intensity -->
-        <BuilderRow label.translate="Intensity" level="1" t-if="state.showIntensity">
+        <BuilderRow label.translate="Intensity" title.translate="Adjust how strong the animation effect is" level="1" t-if="state.showIntensity">
             <BuilderRange
                 action="'setAnimateIntensity'"
                 preview="false"
