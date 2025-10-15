@@ -95,6 +95,6 @@ export class AttributeSelection extends Component {
     formatExtraPrice(value) {
         const priceExtra = value.price_extra;
         const sign = priceExtra < 0 ? "- " : "+ ";
-        return sign + this.selfOrder.formatMonetary(Math.abs(priceExtra));
+        return "(" + sign + this.selfOrder.formatMonetary(Math.abs(priceExtra)) + ")";
     }
 }
