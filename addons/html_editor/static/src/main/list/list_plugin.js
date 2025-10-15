@@ -35,7 +35,7 @@ import { compareListTypes, createList, insertListAfter, isListItem } from "./uti
 import { callbacksForCursorUpdate } from "@html_editor/utils/selection";
 import { withSequence } from "@html_editor/utils/resource";
 import { FONT_SIZE_CLASSES, getFontSizeOrClass, getHtmlStyle } from "@html_editor/utils/formatting";
-import { getTextColorOrClass } from "@html_editor/utils/color";
+import { getTextColorOrClass, TEXT_CLASSES_REGEX } from "@html_editor/utils/color";
 import { baseContainerGlobalSelector } from "@html_editor/utils/base_container";
 import { ListSelector } from "./list_selector";
 import { reactive } from "@odoo/owl";
@@ -1089,19 +1089,23 @@ export class ListPlugin extends Plugin {
             return;
         }
         const cursors = this.dependencies.selection.preserveSelection();
+        // Helper to clear color from node
+        const removeColorFormatting = (node) => {
+            [...node.classList]
+                .filter((cls) => cls === "o_default_color" || TEXT_CLASSES_REGEX.test(cls))
+                .forEach((cls) => removeClass(node, cls));
+            node.style.color = "";
+            node.style.backgroundImage = "";
+        };
         for (const listItem of listItems) {
             if (this.dependencies.selection.areNodeContentsFullySelected(listItem)) {
-                for (const node of [
+                const nodes = [
                     listItem,
                     ...descendants(listItem).filter(
-                        (n) => isElement(n) && closestElement(n, "LI") === listItem
+                        (n) => isElement(n) && closestElement(n, "li") === listItem
                     ),
-                ]) {
-                    removeClass(node, "o_default_color");
-                    if (node.style.color) {
-                        node.style.color = "";
-                    }
-                }
+                ];
+                nodes.forEach(removeColorFormatting);
 
                 if (color) {
                     this.dependencies.color.colorElement(listItem, color, mode);
@@ -1110,7 +1114,12 @@ export class ListPlugin extends Plugin {
                         list.classList.add("o_default_color");
                     }
                 }
-            } else if (color === "" && listItem.style.color) {
+            } else if (
+                color === "" &&
+                (listItem.style.color ||
+                    listItem.style.backgroundImage ||
+                    [...listItem.classList].some((cls) => TEXT_CLASSES_REGEX.test(cls)))
+            ) {
                 const textNodes = targetedNodes.filter(
                     (n) => isVisibleTextNode(n) && closestElement(n, "li") === listItem
                 );
