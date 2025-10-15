@@ -1,19 +1,19 @@
-import { Interaction } from "@web/public/interaction";
-import { registry } from "@web/core/registry";
+import { Interaction } from '@web/public/interaction';
+import { registry } from '@web/core/registry';
 
 export class ProductVariantPreview extends Interaction {
-    static selector = ".o_wsale_attribute_previewer";
+    static selector = '.o_wsale_attribute_previewer';
     static instances = [];
     static currentFrame = null;
 
     dynamicContent = {
         _window: {
-            "t-on-resize": this.debounced(this.updateVariantPreview, 250),
+            't-on-resize': this.debounced(this.updateVariantPreview, 250),
         },
     };
 
     setup() {
-        this.ptavs = this.el.querySelectorAll(".o_product_variant_preview");
+        this.ptavs = this.el.querySelectorAll('.o_product_variant_preview');
         this.hiddenCountSpan = this.el.querySelector('span[name="hidden_ptavs_count"]');
         this.ptavCount = this.ptavs.length + Number(this.el.dataset.hiddenPtavCount ?? 0);
         this.displayedPTAVCount = 0;
@@ -32,20 +32,19 @@ export class ProductVariantPreview extends Interaction {
      */
     _resetDisplay() {
         for (const child of this.el.children) {
-            child.classList.add("d-none");
+            child.classList.add('d-none');
         }
     }
 
     /**
-     * Updates the span to include the correct number of hidden PTAVs and return the
-     * new width of the element.
+     * Updates the span to include the correct number of hidden PTAVs.
      *
-     * @returns {Number}
+     * @returns {void}
      */
-    _updateAndGetHiddenPTAVsWidth(offsetWidthHiddenCountSpan) {
+    _updateHiddenPTAVsCount() {
         const hiddenPTAVCount = this.ptavCount - this.displayedPTAVCount;
         this.hiddenCountSpan.firstElementChild.textContent = `+${hiddenPTAVCount}`;
-        return offsetWidthHiddenCountSpan + this.margin * 2;
+        this.hiddenCountSpan.classList.remove('d-none');
     }
 
     /**
@@ -57,19 +56,14 @@ export class ProductVariantPreview extends Interaction {
      *
      * @returns {void}
      */
-    _showHiddenPTAVsElement(
-        currentPTAV,
-        remainingSpace,
-        offsetWidthPTAV,
-        offsetWidthHiddenCountSpan
-    ) {
-        this.hiddenCountSpan.classList.remove("d-none");
-        let hiddenCountSpanWidth = this._updateAndGetHiddenPTAVsWidth(offsetWidthHiddenCountSpan);
+    _showHiddenPTAVsElement(currentPTAV, remainingSpace) {
+        this._updateHiddenPTAVsCount();
+        const hiddenCountSpanWidth = this.hiddenCountSpanWidth + this.margin * 2;
         while (currentPTAV && hiddenCountSpanWidth >= remainingSpace) {
-            currentPTAV.classList.add("d-none");
+            currentPTAV.classList.add('d-none');
             this.displayedPTAVCount--;
-            hiddenCountSpanWidth = this._updateAndGetHiddenPTAVsWidth(offsetWidthHiddenCountSpan);
-            remainingSpace += offsetWidthPTAV;
+            this._updateHiddenPTAVsCount();
+            remainingSpace += this.offsetWidthPTAVS.get(currentPTAV);
             currentPTAV = currentPTAV.previousElementSibling;
         }
     }
@@ -82,24 +76,19 @@ export class ProductVariantPreview extends Interaction {
      *
      * @returns {void}
      */
-    _updateVariantPreview(containerWidth, offsetWidthPTAVS, offsetWidthHiddenCountSpan) {
+    _updateVariantPreview() {
+        this._resetDisplay();
         let usedWidth = 0;
         this.displayedPTAVCount = 0;
-        this._resetDisplay();
         for (const ptav of this.ptavs) {
-            ptav.classList.remove("d-none");
-            usedWidth += offsetWidthPTAVS.get(ptav) + this.margin;
+            ptav.classList.remove('d-none');
+            usedWidth += this.offsetWidthPTAVS.get(ptav) + this.margin;
             this.displayedPTAVCount++;
-            const remainingSpace = containerWidth - usedWidth;
+            const remainingSpace = this.containerWidth - usedWidth;
             const isLastPTAV = ptav === this.ptavs[this.ptavs.length - 1];
             const hasHiddenPtavs = isLastPTAV && this.ptavCount > this.displayedPTAVCount;
-            if (usedWidth >= containerWidth || hasHiddenPtavs) {
-                this._showHiddenPTAVsElement(
-                    ptav,
-                    remainingSpace,
-                    offsetWidthPTAVS.get(ptav),
-                    offsetWidthHiddenCountSpan
-                );
+            if (usedWidth >= this.containerWidth || hasHiddenPtavs) {
+                this._showHiddenPTAVsElement(ptav, remainingSpace);
                 break;
             }
         }
@@ -132,34 +121,28 @@ export class ProductVariantPreview extends Interaction {
             }
 
             for (const instance of instances) {
-                map.set(instance, { containerWidth: instance.el.offsetWidth });
+                instance.containerWidth = instance.el.offsetWidth;
             }
 
             for (const instance of instances) {
                 for (const ptav of instance.ptavs) {
-                    ptav.classList.remove("d-none");
+                    ptav.classList.remove('d-none');
                 }
                 // Just a hack to make sure the hidden count span is visible to get its width.
                 instance.hiddenCountSpan.firstElementChild.textContent = `+10`;
-                instance.hiddenCountSpan.classList.remove("d-none");
+                instance.hiddenCountSpan.classList.remove('d-none');
             }
 
             for (const instance of instances) {
-                map.get(instance).offsetWidthPTAVS = new Map();
+                instance.offsetWidthPTAVS = new Map();
                 for (const ptav of instance.ptavs) {
-                    map.get(instance).offsetWidthPTAVS.set(ptav, ptav.offsetWidth);
+                    instance.offsetWidthPTAVS.set(ptav, ptav.offsetWidth);
                 }
-                map.get(instance).offsetWidthHiddenCountSpan = instance.hiddenCountSpan.offsetWidth;
+                instance.hiddenCountSpanWidth = instance.hiddenCountSpan.offsetWidth;
             }
 
             for (const instance of instances) {
-                const { containerWidth, offsetWidthPTAVS, offsetWidthHiddenCountSpan } =
-                    map.get(instance);
-                instance._updateVariantPreview(
-                    containerWidth,
-                    offsetWidthPTAVS,
-                    offsetWidthHiddenCountSpan
-                );
+                instance._updateVariantPreview();
             }
         });
         ProductVariantPreview.currentFrame = requestAnimationFrame(updateAllVariantPreview);
@@ -167,8 +150,8 @@ export class ProductVariantPreview extends Interaction {
 }
 
 registry
-    .category("public.interactions")
-    .add("website_sale.product_variant_preview", ProductVariantPreview);
+    .category('public.interactions')
+    .add('website_sale.product_variant_preview', ProductVariantPreview);
 
 registry
     .category("public.interactions.edit")
