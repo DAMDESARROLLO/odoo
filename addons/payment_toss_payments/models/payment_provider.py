@@ -3,11 +3,13 @@
 import base64
 import json
 
-from odoo import fields, models
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 from odoo.tools.urls import urljoin
 
 from odoo.addons.payment.logging import get_payment_logger
 from odoo.addons.payment_toss_payments import const
+from odoo.addons.payment_toss_payments.controllers.main import TossPaymentsController
 
 _logger = get_payment_logger(__name__)
 
@@ -31,15 +33,14 @@ class PaymentProvider(models.Model):
         required_if_provider='toss_payments',
         copy=False,
     )
+    toss_payments_webhook_url = fields.Char(
+        string="Toss Payments Webhook URL",
+        groups='base.group_system',
+        readonly=True,
+        compute='_get_toss_payments_webhook_url',
+    )
 
     # === COMPUTE METHODS === #
-
-    def _compute_feature_support_fields(self):
-        """ Override of `payment` to enable additional features. """
-        super()._compute_feature_support_fields()
-        self.filtered(lambda p: p.code == 'toss_payments').update({
-            'support_manual_capture': 'partial',
-        })
 
     def _get_supported_currencies(self):
         """ Override of `payment` to return the supported currencies. """
@@ -49,6 +50,9 @@ class PaymentProvider(models.Model):
                 lambda c: c.name in const.SUPPORTED_CURRENCIES,
             )
         return supported_currencies
+
+    def _get_toss_payments_webhook_url(self):
+        self.toss_payments_webhook_url = urljoin(self.get_base_url(), TossPaymentsController._webhook_url)
 
     # === BUSINESS METHODS === #
 
@@ -68,6 +72,22 @@ class PaymentProvider(models.Model):
             'toss_payments_pm_code': const.PAYMENT_METHODS_MAPPING.get(pm_code, pm_code),
         }
         return json.dumps(inline_form_values)
+
+    # ==== CONSTRAINT METHODS === #
+
+    @api.constrains('available_currency_ids')
+    def _limit_available_currency_ids(self):
+        for provider in self.filtered(lambda p: p.code == 'toss_payments'):
+            unsupported_currency_codes = [
+                currency.name
+                for currency in provider.available_currency_ids
+                if currency.name not in const.SUPPORTED_CURRENCIES
+            ]
+            if provider.available_currency_ids.filtered(lambda c: c.name not in const.SUPPORTED_CURRENCIES):
+                raise ValidationError(self.env._(
+                    "Toss Payments does not support the following currencies: %(currencies)s.",
+                    currencies=", ".join(unsupported_currency_codes),
+                ))
 
     # === CRUD METHODS === #
     # Note: methods below are used by the CRUD methods of the parent payment.provider model
@@ -92,9 +112,9 @@ class PaymentProvider(models.Model):
         if self.code != 'toss_payments':
             return self._build_request_headers(method, *args, **kwargs)
 
-        encoded_key = base64.b64encode(f"{self.toss_payments_secret_key}:".encode())
+        encoded_key = base64.b64encode(f"{self.toss_payments_secret_key}:".encode()).decode()
         return {
-            'Authorization': f"Basic {encoded_key.decode()}",
+            'Authorization': f"Basic {encoded_key}",
             'Content-Type': "application/json",
         }
 

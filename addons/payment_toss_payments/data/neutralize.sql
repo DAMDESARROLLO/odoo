@@ -1,3 +1,3 @@
 UPDATE payment_provider
-   SET tosspayments_client_key = NULL,
-       tosspayments_secret_key = NULL;
+   SET toss_payments_client_key = NULL,
+       toss_payments_secret_key = NULL;

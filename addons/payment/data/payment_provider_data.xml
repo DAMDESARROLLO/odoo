@@ -462,7 +462,6 @@
                eval="[Command.set([
                          ref('payment.payment_method_card'),
                          ref('payment.payment_method_mobile_phone'),
-                         ref('payment.payment_method_virtual_account'),
                          ref('payment.payment_method_bank_transfer'),
                      ])]"
         />

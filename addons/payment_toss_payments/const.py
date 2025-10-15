@@ -7,14 +7,21 @@ DEFAULT_PAYMENT_METHOD_CODES = {
     # Primary payment methods.
     'card',
     'bank_transfer',
-    'virtual_account',
     'mobile_phone',
 }
 
 # Mapping of payment method codes to Toss Payments codes.
 PAYMENT_METHODS_MAPPING = {
     "card": "CARD",
-    "virtual_account": "VIRTUAL_ACCOUNT",
     "bank_transfer": "TRANSFER",
     "mobile_phone": "MOBILE_PHONE",
+}
+
+# Mapping of transaction states to Toss Payments' payment statuses.
+PAYMENT_STATUS_MAPPING = {
+    'done': ('DONE'),
+    'canceled': ('EXPIRED'),
+    'error': ('ABORTED'),
+    # CANCELED is a state sent by provider when transaction is refunded.
+    'refunded': ('CANCELED', 'PARTIAL_CANCELED'),
 }
