@@ -193,7 +193,6 @@ class TestWebsiteAllPerformance(TestWebsitePerformanceCommon, TestWebsitePriceLi
         self.assertIn(f'<img src="/web/image/product.template/{self.productA.product_tmpl_id.id}/', html)
         self.assertIn(f'<img src="/web/image/product.image/{self.product_images.ids[1]}/', html)
 
-        # Test in community: 36
         self._check_url_hot_query('/shop', 54,  # To increase this number you must ask the permission to al
             {
                 'orm_signaling_registry': 1,
@@ -223,6 +222,7 @@ class TestWebsiteAllPerformance(TestWebsitePerformanceCommon, TestWebsitePriceLi
                 'website_page': 1
             }
         )
+
 
     def _get_cart_quantity(self):
         return int(re.search(

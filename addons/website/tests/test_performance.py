@@ -94,6 +94,7 @@ class UtilPerf(HttpCaseWithUserPortal, HttpCaseWithUserDemo):
             log_target.setdefault(table, 0)
             log_target[table] = log_target[table] + 1
         if query_count != expected_query_count:
+            _logger.warning(f'Queries resume: {sql_from_tables},  {sql_into_tables}')
             msq = f"Expected {expected_query_count} queries but {query_count} where ran: {query_separator}{queries}{query_separator}"
             self.fail(msq)
         self.assertEqual(sql_from_tables, select_tables_perf or {}, f'Select queries does not match: {query_separator}{queries}{query_separator}')
