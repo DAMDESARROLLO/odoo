@@ -16,7 +16,7 @@ patch(PosOrder.prototype, {
                     company.name,
                     company.vat,
                     this.date_order,
-                    this.prices.taxDetails.amount_total,
+                    this.priceIncl,
                     this.amountTaxes
                 );
                 const qr_code_svg = new XMLSerializer().serializeToString(

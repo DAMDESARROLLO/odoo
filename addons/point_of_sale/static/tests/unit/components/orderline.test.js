@@ -22,11 +22,10 @@ test("orderline.js", async () => {
     const comp = await mountWithCleanup(Orderline, {
         props: { line },
     });
-
+    const lineData = comp.lineValues;
     expect(comp.line.id).toEqual(line.id);
-    expect(comp.taxGroup).toBeEmpty();
     expectFormattedPrice(comp.line.currencyDisplayPrice, "$ 10.35");
-    expect(comp.getInternalNotes()).toEqual([
+    expect(lineData.internalNote).toEqual([
         {
             text: "Test 1",
             colorIndex: 0,
