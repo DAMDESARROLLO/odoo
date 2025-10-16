@@ -117,24 +117,29 @@ export class ListPlugin extends Plugin {
             {
                 pattern: /^1[.)]$/,
                 commandId: "toggleListOL",
+                label: "1.",
             },
             {
                 pattern: /^a[.)]$/,
                 commandId: "toggleListOL",
                 commandParams: { listStyle: "lower-alpha" },
+                label: "a.",
             },
             {
                 pattern: /^A[.)]$/,
                 commandId: "toggleListOL",
                 commandParams: { listStyle: "upper-alpha" },
+                label: "A.",
             },
             {
                 pattern: /^[-*]$/,
                 commandId: "toggleListUL",
+                label: "*",
             },
             {
                 pattern: /^\[\]$/,
                 commandId: "toggleListCL",
+                label: "[]",
             },
         ],
         toolbar_items: [
