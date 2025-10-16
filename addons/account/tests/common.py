@@ -601,19 +601,17 @@ class AccountTestInvoicingCommon(ProductCommon):
             for amount in (amounts or [])
         ]
 
-        invoice_args = {
-            'move_type': move_type,
-            'partner_id': partner or cls.partner_a,
-            'company_id': company or cls.env.company,
-            'currency_id': currency,
-            'journal_id': journal,
-            'date': invoice_date,
-            'invoice_date': invoice_date,
-            'invoice_line_ids': invoice_line_ids,
-            'post': post,
-        }
-
-        return cls._create_invoice(**invoice_args)
+        return cls._create_invoice(
+            move_type=move_type,
+            partner_id=partner or cls.partner_a,
+            company_id=company or cls.env.company,
+            currency_id=currency,
+            journal_id=journal,
+            date=invoice_date,
+            invoice_date=invoice_date,
+            invoice_line_ids=invoice_line_ids,
+            post=post,
+        )
 
     @classmethod
     def init_payment(cls, amount, post=False, date=None, partner=None, currency=None):
