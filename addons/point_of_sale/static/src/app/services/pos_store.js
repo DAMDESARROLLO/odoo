@@ -432,6 +432,13 @@ export class PosStore extends WithLazyGetterTrap {
             if (PaymentInterface) {
                 pm.payment_terminal = new PaymentInterface(this, pm);
             }
+
+            const PaymentQRInterface = registry
+                .category("qr_payment_interfaces")
+                .get(pm.use_payment_qr, null);
+            if (PaymentQRInterface) {
+                pm.payment_qr = new PaymentQRInterface(this, pm);
+            }
         }
 
         // Create printer with hardware proxy, this will override related model data
@@ -1681,6 +1688,9 @@ export class PosStore extends WithLazyGetterTrap {
                 return paymentLine;
             }
         }
+    }
+    electronicPaymentInProgress() {
+        return this.getOpenOrders().some((o) => o.electronicPaymentInProgress());
     }
 
     get linesToRefund() {
