@@ -72,26 +72,15 @@ function notifyComparisonListeners(bus) {
 }
 
 /**
- * Update the disabled/enabled state of an element.
- *
- * @param {Element} el The element to disable/enable.
- * @param {boolean} isDisabled Whether the element should be disabled.
- */
-function updateDisabled(el, isDisabled) {
-    el.disabled = isDisabled;
-    el.classList.toggle('disabled', isDisabled);
-}
-
-/**
  * After removing products from comparison, update the disabled button
  */
 function enableDisabledProducts(productIds) {
     for (const productId of productIds) {
         const productCompareButton = document.querySelector(
-            `.o_add_compare[data-product-product-id="${productId}"]`
+            `.o_add_compare[data-product-id="${productId}"], .o_add_compare_dyn[data-product-id="${productId}"]`
         );
         if (productCompareButton) {
-            updateDisabled(productCompareButton, false);
+            productCompareButton.disabled = false;
         }
     }
 }
@@ -105,6 +94,5 @@ export default {
     removeComparisonProduct: removeComparisonProduct,
     clearComparisonProducts: clearComparisonProducts,
     notifyComparisonListeners: notifyComparisonListeners,
-    updateDisabled: updateDisabled,
     enableDisabledProducts: enableDisabledProducts,
 };

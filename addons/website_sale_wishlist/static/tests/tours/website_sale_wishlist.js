@@ -61,7 +61,7 @@ registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates'
         },
         {
             content: "check the first variant is already in wishlist",
-            trigger: '#product_detail .o_add_wishlist_dyn.disabled',
+            trigger: '#product_detail .o_add_wishlist_dyn:disabled',
         },
         {
             trigger: "#product_detail label:contains(Aluminium) input",
@@ -72,7 +72,7 @@ registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates'
             run: "click",
         },
         {
-            trigger: "#product_detail .o_add_wishlist_dyn:not(.disabled)",
+            trigger: "#product_detail .o_add_wishlist_dyn:not(:disabled)",
         },
         {
             content: "wait button enable and click on add to wishlist",
@@ -99,7 +99,7 @@ registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates'
         },
         {
             content: "add last item to cart",
-            trigger: '.o_wish_add:eq(1)',
+            trigger: 'button[name="add_to_cart"]:eq(1)',
             run: "click",
         },
         {
@@ -180,7 +180,7 @@ registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates'
             trigger: '.my_wish_quantity:contains(1)',
         },
         {
-            trigger: '.o_wsale_product_grid_wrapper:contains("Bottle") .o_add_wishlist.disabled',
+            trigger: '.o_wsale_product_grid_wrapper:contains("Bottle") .o_add_wishlist:disabled',
         },
         {
             content: "Click on product",
@@ -194,7 +194,7 @@ registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates'
             run: "click",
         },
         {
-            trigger: "#product_detail .o_add_wishlist_dyn:not(.disabled)",
+            trigger: "#product_detail .o_add_wishlist_dyn:not(:disabled)",
         },
         {
             content: "Add product in wishlist",
@@ -207,7 +207,7 @@ registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates'
             run: "click",
         },
         {
-            trigger: "#product_detail .o_add_wishlist_dyn:not(.disabled)",
+            trigger: "#product_detail .o_add_wishlist_dyn:not(:disabled)",
         },
         {
             content: "Add product in wishlist",
@@ -303,7 +303,7 @@ registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates'
         },
         {
             content: "Click on wishlist when selecting a possible variant from /product",
-            trigger: '#product_detail .o_add_wishlist_dyn:not(.disabled)',
+            trigger: '#product_detail .o_add_wishlist_dyn:not(:disabled)',
             run: "click",
         },
         {
