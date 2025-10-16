@@ -9,16 +9,12 @@ from odoo.addons.l10n_it_edi.tests.common import TestItEdi
 class TestItAccountMoveSend(TestItEdi, TestAccountMoveSendCommon):
 
     def _create_invoice_it(self, **invoice_args):
-        return self._create_invoice(
-            **{
-                'partner_id': self.italian_partner_a,
-                'amounts': [1000.0],
-                'taxes': self.default_tax,
-                'company_id': self.company,
-                'post': True,
-                **invoice_args,
-            }
-        )
+        invoice_args.setdefault('price_unit', 1000.0)
+        invoice_args.setdefault('partner_id', self.italian_partner_a)
+        invoice_args.setdefault('tax_ids', self.default_tax)
+        invoice_args.setdefault('company_id', self.company)
+        invoice_args.setdefault('post', True)
+        return self._create_invoice_one_line(**invoice_args)
 
     def get_attachments(self, res_id):
         return self.env['ir.attachment'].with_company(self.company).search([
@@ -147,10 +143,7 @@ class TestItAccountMoveSend(TestItEdi, TestAccountMoveSendCommon):
         self.proxy_user.edi_mode = 'demo'
 
         invoice1 = self._create_invoice_it()
-        invoice2 = self._create_invoice_it(
-            company_id=second_company,
-            taxes=self.company_data['default_tax_sale'],
-        )
+        invoice2 = self._create_invoice_it(company_id=second_company, tax_ids=self.company_data['default_tax_sale'])
 
         with patch('odoo.addons.l10n_it_edi.models.account_move.AccountMove._l10n_it_edi_upload', return_value={}, autospec=True) as mock_check:
             self.env['account.move.send'].with_context(allowed_company_ids=[second_company.id, self.company.id])._generate_and_send_invoices(invoice2 + invoice1, sending_methods=['email'])
