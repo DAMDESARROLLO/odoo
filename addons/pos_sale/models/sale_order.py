@@ -91,12 +91,14 @@ class SaleOrderLine(models.Model):
             if all(picking.state == 'done' for picking in pos_lines.order_id.picking_ids):
                 sale_line.qty_delivered += sum((self._convert_qty(sale_line, pos_line.qty, 'p2s') for pos_line in pos_lines if sale_line.product_id.type != 'service'), 0)
 
-    @api.depends('pos_order_line_ids.qty')
+    @api.depends('pos_order_line_ids.qty', 'pos_order_line_ids.order_id.state')
     def _compute_qty_invoiced(self):
         super()._compute_qty_invoiced()
         for sale_line in self:
-            pos_lines = sale_line.pos_order_line_ids.filtered(lambda order_line: order_line.order_id.state not in ['cancel', 'draft'])
-            sale_line.qty_invoiced += sum([self._convert_qty(sale_line, pos_line.qty, 'p2s') for pos_line in pos_lines], 0)
+            downpayment_product = sale_line.pos_order_line_ids.order_id.config_id.down_payment_product_id
+            all_pos_lines = (sale_line.pos_order_line_ids | sale_line.pos_order_line_ids.mapped('refunded_orderline_id').filtered(lambda l: l.product_id != downpayment_product))
+            pos_lines = all_pos_lines.filtered(lambda l: l.order_id.state not in ['cancel', 'draft'])
+            sale_line.qty_invoiced += sum(self._convert_qty(sale_line, pl.qty, 'p2s') for pl in pos_lines)
 
     def _get_sale_order_fields(self):
         return ["product_id", "display_name", "price_unit", "product_uom_qty", "tax_id", "qty_delivered", "qty_invoiced", "discount", "qty_to_invoice", "price_total", "is_downpayment"]
