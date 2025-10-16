@@ -4426,13 +4426,27 @@ var SnippetsMenu = Widget.extend({
     /**
      * @private
      */
-    _onSnippetClick() {
+    async _onSnippetClick() {
         const $els = this.getEditableArea().find('.oe_structure.oe_empty').addBack('.oe_structure.oe_empty');
+        this.options.wysiwyg.odooEditor.observerUnactive();
+        const animationPromises = [];
         for (const el of $els) {
             if (!el.children.length) {
-                $(el).odooBounce('o_we_snippet_area_animation');
+                el.classList.add("o_we_snippet_area_animation");
+                animationPromises.push(new Promise(resolve => {
+                    const onAnimationEnd = (event) => {
+                        if (event.animationName === "catchAttention") {
+                            el.classList.remove("o_we_snippet_area_animation");
+                            el.removeEventListener("animationend", onAnimationEnd, true);
+                            resolve();
+                        }
+                    };
+                    el.addEventListener("animationend", onAnimationEnd, true);
+                }));
             }
         }
+        await Promise.all(animationPromises);
+        this.options.wysiwyg.odooEditor.observerActive();
     },
     /**
      * @private
