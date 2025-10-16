@@ -539,9 +539,11 @@ class AccountTestInvoicingCommon(ProductCommon):
         """ This method is deprecated. Please call ``_create_invoice`` instead. """
         products = [] if products is None else products
         amounts = [] if amounts is None else amounts
-        move_form = Form(cls.env['account.move'] \
-                         .with_company(company or cls.env.company) \
-                         .with_context(default_move_type=move_type))
+        move_form = Form(
+            cls.env['account.move']
+            .with_company(company or cls.env.company)
+            .with_context(default_move_type=move_type)
+        )
         move_form.invoice_date = invoice_date or fields.Date.from_string('2019-01-01')
         # According to the state or type of the invoice, the date field is sometimes visible or not
         # Besides, the date field can be put multiple times in the view

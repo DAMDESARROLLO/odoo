@@ -9,6 +9,7 @@ from odoo.addons.l10n_it_edi.tests.common import TestItEdi
 class TestItAccountMoveSend(TestItEdi, TestAccountMoveSendCommon):
 
     def _create_invoice_it(self, **invoice_args):
+        invoice_args.setdefault('name', 'test line')
         invoice_args.setdefault('price_unit', 1000.0)
         invoice_args.setdefault('partner_id', self.italian_partner_a)
         invoice_args.setdefault('tax_ids', self.default_tax)
