@@ -30,7 +30,7 @@ class ImageToolOptionPlugin extends Plugin {
         "media",
         "builderOptions",
     ];
-    static shared = ["getCSSColorValue"];
+    static shared = ["getCSSColorValue", "resetCropDataset"];
     resources = {
         builder_options: [
             withSequence(REPLACE_MEDIA, {
@@ -143,6 +143,12 @@ class ImageToolOptionPlugin extends Plugin {
         }
         return getCSSVariableValue(color, this.htmlStyle);
     }
+    async resetCropDataset(img) {
+        const newDataset = Object.fromEntries(
+            cropperDataFieldsWithAspectRatio.map((field) => [field, undefined])
+        );
+        return this.dependencies.imagePostProcess.processImage({ img, newDataset });
+    }
 }
 
 export class CropImageAction extends BuilderAction {
@@ -168,12 +174,9 @@ export class CropImageAction extends BuilderAction {
 
 export class ResetCropAction extends BuilderAction {
     static id = "resetCrop";
-    static dependencies = ["imagePostProcess"];
+    static dependencies = ["imageToolOption"];
     async load({ editingElement: img }) {
-        const newDataset = Object.fromEntries(
-            cropperDataFieldsWithAspectRatio.map((field) => [field, undefined])
-        );
-        return this.dependencies.imagePostProcess.processImage({ img, newDataset });
+        return this.dependencies.imageToolOption.resetCropDataset(img);
     }
     apply({ loadResult: updateImageAttributes }) {
         updateImageAttributes();
