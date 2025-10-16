@@ -123,14 +123,23 @@ class WebsiteAssets(models.AbstractModel):
             url_info = self._get_data_from_url(url)
 
         if url_info["customized"]:
-            # If the file is already customized, the content is found in the
-            # corresponding attachment
+            # If the file is already customized, fetch it from the related
+            # attachment. When a pre-fetched recordset is provided, build or
+            # reuse a URL --> record map to avoid O(n) scans on each lookup
             attachment = None
+
             if custom_attachments is None:
                 attachment = self._get_custom_attachment(url)
             else:
-                attachment = custom_attachments.filtered(lambda r: r.url == url)
-            return attachment and base64.b64decode(attachment.datas) or False
+                # Support dict-like or recordset input, without setattr/getattr hacks.
+                if isinstance(custom_attachments, dict):
+                    attachment = custom_attachments.get(url)
+                else:
+                    # Convert once to a mapping within this call scope.
+                    url_map = {att.url: att for att in custom_attachments}
+                    attachment = url_map.get(url)
+
+            return base64.b64decode(attachment.datas) if attachment else False
 
         # If the file is not yet customized, the content is found by reading
         # the local file
