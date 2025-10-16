@@ -216,6 +216,86 @@ const formWithVisibilityRulesTemplate = /* html */ `
     </div>
 `;
 
+const formTemplateWithRadioAnSelect = /* html */ `
+    <div id="wrapwrap">
+        <section class="s_website_form pt16 pb16" data-vcss="001" data-snippet="s_website_form" data-name="Form" contenteditable="false">
+        <div class="container-fluid" contenteditable="true">
+            <form action="/website/form/" method="post" enctype="multipart/form-data" class="o_mark_required" data-mark="*" data-pre-fill="true" data-model_name="mail.mail" data-success-mode="redirect" data-success-page="/contactus-thank-you" contenteditable="false">
+                <div class="s_website_form_rows row s_col_no_bgcolor">
+                    <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_dnone">
+                    <div class="row s_col_no_resize s_col_no_bgcolor">
+                        <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px">
+                        <span class="s_website_form_label_content"></span>
+                        </label>
+                        <div class="col-sm">
+                            <input type="hidden" class="form-control s_website_form_input" name="email_to" value="info@yourcompany.example.com">
+                            <input type="hidden" value="a911e3db9a493a3793fba0d8368ff525ace3d564f43fdbe4b55639c047b4232a" class="form-control s_website_form_input s_website_form_custom" name="website_form_signature">
+                        </div>
+                    </div>
+                    </div>
+                    <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_model_required o_draggable" data-type="email">
+                    <div class="row s_col_no_resize s_col_no_bgcolor">
+                        <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="o15u8g10ugoy"><span class="s_website_form_label_content">Your Email</span></label>
+                        <div class="col-sm"><input class="form-control s_website_form_input" type="email" name="email_from" required="" value="" placeholder="" id="o15u8g10ugoy" data-fill-with="email"></div>
+                    </div>
+                    </div>
+                    <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_model_required" data-type="char">
+                    <div class="row s_col_no_resize s_col_no_bgcolor">
+                        <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="o7r4gf8heilh"><span class="s_website_form_label_content">Subject</span></label>
+                        <div class="col-sm"><input class="form-control s_website_form_input" type="text" name="subject" required="" value="" placeholder="" id="o7r4gf8heilh" data-fill-with="undefined"></div>
+                    </div>
+                    </div>
+                    <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_custom s_website_form_required" data-type="selection">
+                    <div class="row s_col_no_resize s_col_no_bgcolor">
+                        <label class="col-sm-auto s_website_form_label" style="width: 200px" for="obd2szn9ilqn"><span class="s_website_form_label_content">Radio Button</span></label>
+                        <div class="col-sm">
+                            <div class="row s_col_no_resize s_col_no_bgcolor s_website_form_multiple" data-name="Radio Button" data-display="horizontal">
+                                <div class="radio col-12 col-lg-4 col-md-6">
+                                <div class="form-check">
+                                    <input type="radio" class="s_website_form_input form-check-input" id="obd2szn9ilqn0" name="Radio Button" value="Option 1" required="">
+                                    <label class="form-check-label s_website_form_check_label" for="obd2szn9ilqn0">Option 1</label></div>
+                                </div>
+                                <div class="radio col-12 col-lg-4 col-md-6">
+                                <div class="form-check">
+                                    <input type="radio" class="s_website_form_input form-check-input" id="obd2szn9ilqn1" name="Radio Button" value="Option 2" required="">
+                                    <label class="form-check-label s_website_form_check_label" for="obd2szn9ilqn1">Option 2</label></div>
+                                </div>
+                                <div class="radio col-12 col-lg-4 col-md-6">
+                                <div class="form-check">
+                                    <input type="radio" class="s_website_form_input form-check-input" id="obd2szn9ilqn2" name="Radio Button" value="__other__" required="">
+                                    <label class="form-check-label s_website_form_check_label" for="obd2szn9ilqn2">Other</label></div>
+                                </div>
+                            </div>
+                            <input type="text" class="form-control s_website_form_input o_other_input mt-3" placeholder="Other option... (radio)" value="" name="Radio Button">
+                        </div>
+                    </div>
+                    </div>
+                    <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_custom s_website_form_required" data-type="many2one">
+                    <div class="row s_col_no_resize s_col_no_bgcolor">
+                        <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="oo7t6wykitto"><span class="s_website_form_label_content">Select</span></label>
+                        <div class="col-sm">
+                            <select class="form-select s_website_form_input" name="Select" required="" id="oo7t6wykitto">
+                                <option id="oo7t6wykitto0" value="Option 1" selected="selected">Option 1</option>
+                                <option id="oo7t6wykitto1" value="Option 2">Option 2</option>
+                                <option id="oo7t6wykitto2" value="Option 3">Option 3</option>
+                                <option id="oo7t6wykitto3" value="__other__" selected>Other</option>
+                            </select>
+                            <input type="text" class="form-control s_website_form_input o_other_input mt-3" placeholder="Other option... (select)" value="" name="Select">
+                        </div>
+                    </div>
+                    </div>
+                    <div class="mb-0 py-2 col-12 s_website_form_submit text-end s_website_form_no_submit_label" data-name="Submit Button">
+                    <div style="width: 200px;" class="s_website_form_label"></div>
+                    <span id="s_website_form_result"></span>
+                    <a href="#" role="button" class="btn btn-primary s_website_form_send" contenteditable="true">Submit</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+        </section>
+    </div>
+`;
+
 // TODO Split in distinct tests.
 
 test("form checks fields", async () => {
@@ -512,4 +592,90 @@ test("form elements chained conditional visibility", async () => {
     await advanceTime(400); // Debounce delay.
     checkField(fieldB, true, false);
     checkField(fieldC, true, false);
+});
+
+test("show input box when Other option is selected for many2one", async () => {
+    const { core } = await startInteractions(`
+        <section class="s_website_form"><form data-model_name="mail.mail">
+            <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_custom" data-type="many2one">
+                <div class="row s_col_no_resize s_col_no_bgcolor">
+                    <label class="col-form-label col-sm-auto s_website_form_label" for="ozp7022vqhe">
+                        <span class="s_website_form_label_content">Selection Field</span>
+                    </label>
+                    <div class="col-sm">
+                        <select class="form-select s_website_form_input" name="Phone Number" id="ozp7022vqhe">
+                            <option id="ozp7022vqhe0" value="Option 1">Option 1</option>
+                            <option id="ozp7022vqhe1" value="Option 2">Option 2</option>
+                            <option id="ozp7022vqhe2" value="Option 3">Option 3</option>
+                            <option id="ozp7022vqhe3" value="__other__" selected>Other</option>
+                        </select>
+                        <input type="text" class="form-control s_website_form_input o_other_input mt-3 d-none" placeholder="Other option..." value="">
+                    </div>
+                </div>
+            </div>
+            <div class="s_website_form_submit">
+                <div class="s_website_form_label"/>
+                <a>Submit</a>
+            </div>
+        </form></section>
+    `);
+    expect(core.interactions).toHaveLength(1);
+    expect("input.s_website_form_input").not.toHaveClass("d-none");
+});
+
+test("show input box when Other option is selected for radio", async () => {
+    const { core } = await startInteractions(`
+        <section class="s_website_form"><form data-model_name="mail.mail">
+            <div data-name="Field" class="s_website_form_field mb-3 col-12 s_website_form_custom" data-type="selection">
+                <div class="row s_col_no_resize s_col_no_bgcolor">
+                    <label class="col-sm-auto s_website_form_label" for="of05dd3id4cw">
+                        <span class="s_website_form_label_content">Radio Field</span>
+                    </label>
+                    <div class="col-sm">
+                        <div class="row s_col_no_resize s_col_no_bgcolor s_website_form_multiple" data-name="Radio Field" data-display="horizontal">
+                            <div class="radio col-12 col-lg-4 col-md-6">
+                                <div class="form-check">
+                                    <input type="radio" class="s_website_form_input form-check-input" id="of05dd3id4cw0" name="Radio Field" value="Option 1">
+                                    <label class="form-check-label s_website_form_check_label" for="of05dd3id4cw0">Option 1</label>
+                                </div></div>
+                            <div class="radio col-12 col-lg-4 col-md-6">
+                                <div class="form-check">
+                                    <input type="radio" class="s_website_form_input form-check-input" id="of05dd3id4cw1" name="Radio Field" value="Option 2">
+                                    <label class="form-check-label s_website_form_check_label" for="of05dd3id4cw1">Option 2</label>
+                                </div></div>
+                            <div class="radio col-12 col-lg-4 col-md-6">
+                                <div class="form-check">
+                                    <input type="radio" class="s_website_form_input form-check-input" id="of05dd3id4cw3" name="Radio Field" value="__other__" checked="checked">
+                                    <label class="form-check-label s_website_form_check_label" for="of05dd3id4cw3">Other</label>
+                                </div></div>
+                        </div>
+                        <input type="text" class="form-control s_website_form_input o_other_input mt-3 d-none" placeholder="Other option..." value="">
+                    </div>
+                </div>
+            </div>
+        </form></section>
+    `);
+    expect(core.interactions).toHaveLength(1);
+    expect("input[type='text'].s_website_form_input").not.toHaveClass("d-none");
+});
+
+test("Radio and select check with conditions", async () => {
+    await startInteractions(formTemplateWithRadioAnSelect);
+    const selectOtherInputEl = queryOne(
+        ".s_website_form_input[placeholder='Other option... (select)']"
+    );
+    const radioOtherInputEl = queryOne(
+        ".s_website_form_input[placeholder='Other option... (radio)']"
+    );
+    await click("input[name=email_from]");
+    await fill("a@b.com");
+    await click("input[name=subject]");
+    await fill("Subject");
+    await click("a.s_website_form_send");
+    checkField(selectOtherInputEl, true, true);
+    await click(".s_website_form_input[placeholder='Other option... (select)']");
+    await fill("Select Other option");
+    await click(".s_website_form_input[id='obd2szn9ilqn2']");
+    await click("a.s_website_form_send");
+    checkField(radioOtherInputEl, true, true);
 });
