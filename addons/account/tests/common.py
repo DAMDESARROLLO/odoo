@@ -716,6 +716,12 @@ class AccountTestInvoicingCommon(ProductCommon):
         """
         date_today = fields.Date.today()
 
+        private_keys = [key for key in invoice_args if key.startswith('__')]
+        for key in private_keys:
+            invoice_args[key[2:]] = invoice_args[key]
+        for key in private_keys:
+            del invoice_args[key]
+
         # QoL: allow passing record immediately instead of getting the id / creating [Command.set(...)] everytime
         for key, value in invoice_args.items():
             invoice_args[key] = cls._get_command_ready_value(key, value)
@@ -744,7 +750,7 @@ class AccountTestInvoicingCommon(ProductCommon):
         return invoice
 
     @classmethod
-    def _create_invoice_one_line(cls, price_unit=None, product_id=None, name=None, quantity=1.0, tax_ids=None, discount=None, account_id=None, **invoice_args):
+    def _create_invoice_one_line(cls, price_unit=None, product_id=None, name=None, quantity=1.0, tax_ids=None, discount=None, account_id=None, move_name=None, **invoice_args):
         return cls._create_invoice(
             invoice_line_ids=[
                 cls._prepare_invoice_line(
@@ -757,6 +763,7 @@ class AccountTestInvoicingCommon(ProductCommon):
                     account_id=account_id,
                 )
             ],
+            name=move_name,
             **invoice_args,
         )
 
