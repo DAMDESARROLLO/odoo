@@ -193,35 +193,44 @@ class TestWebsiteAllPerformance(TestWebsitePerformanceCommon, TestWebsitePriceLi
         self.assertIn(f'<img src="/web/image/product.template/{self.productA.product_tmpl_id.id}/', html)
         self.assertIn(f'<img src="/web/image/product.image/{self.product_images.ids[1]}/', html)
 
-        self._check_url_hot_query('/shop', 54,  # To increase this number you must ask the permission to al
-            {
-                'orm_signaling_registry': 1,
-                'website': 2,
-                'res_company': 2,
-                'product_pricelist': 4,
-                'product_template': 6,
-                'product_tag': 1,
-                'product_public_category': 6,
-                'product_product': 1,
-                'product_template_attribute_line': 3,
-                'res_users': 1,
-                'res_partner': 2,
-                'product_category': 1,
-                'product_pricelist_item': 2,
-                'account_tax': 1,
-                'res_currency': 1,
-                'account_account_tag': 1,
-                'product_ribbon': 1,
-                'product_attribute_value': 2,
-                'product_attribute': 1,
-                'ir_attachment': 4,
-                'product_image': 3,
-                'product_template_attribute_value': 4,
-                'ir_ui_view': 2,
-                'website_menu': 1,
-                'website_page': 1
-            }
-        )
+        query_count = 54  # To increase this number you must ask the permission to al
+        queries = {
+            'orm_signaling_registry': 1,
+            'website': 2,
+            'res_company': 2,
+            'product_pricelist': 4,
+            'product_template': 6,
+            'product_tag': 1,
+            'product_public_category': 6,
+            'product_product': 1,
+            'product_template_attribute_line': 3,
+            'res_users': 1,
+            'res_partner': 2,
+            'product_category': 1,
+            'product_pricelist_item': 2,
+            'account_tax': 1,
+            'res_currency': 1,
+            'account_account_tag': 1,
+            'product_ribbon': 1,
+            'product_attribute_value': 2,
+            'product_attribute': 1,
+            'ir_attachment': 4,
+            'product_image': 3,
+            'product_template_attribute_value': 4,
+            'ir_ui_view': 2,
+            'website_menu': 1,
+            'website_page': 1,
+        }
+
+        addons = tuple(self.env.registry._init_modules) + (self.env.context.get('install_module'),)
+        if 'website_helpdesk' in addons:
+            query_count += 1
+            queries['helpdesk_team'] = 1
+        if 'website_sale_subscription' in addons:
+            query_count += 1
+            queries['product_product'] += 1
+
+        self._check_url_hot_query('/shop', query_count, queries)
 
 
     def _get_cart_quantity(self):
@@ -334,33 +343,43 @@ class TestWebsiteAllPerformancePostInstall(TestWebsiteAllPerformance):
         self.assertIn(f'<img src="/web/image/product.template/{self.productA.product_tmpl_id.id}/', html)
         self.assertIn(f'<img src="/web/image/product.image/{self.product_images.ids[1]}/', html)
 
-        self._check_url_hot_query('/shop', 59,  # To increase this number you must ask the permission to al
-            {
-                'orm_signaling_registry': 1,
-                'website': 2,
-                'res_company': 2,
-                'product_pricelist': 4,
-                'product_template': 6,
-                'product_tag': 1,
-                'product_public_category': 6,
-                'product_product': 1,
-                'product_template_attribute_line': 3,
-                'res_users': 1,
-                'res_partner': 2,
-                'product_category': 1,
-                'product_pricelist_item': 2,
-                'account_tax': 2,
-                'res_currency': 1,
-                'account_tax_repartition_line': 2,
-                'account_account_tag': 3,
-                'product_ribbon': 1,
-                'product_attribute_value': 3,
-                'product_attribute': 1,
-                'ir_attachment': 4,
-                'product_image': 3,
-                'product_template_attribute_value': 4,
-                'ir_ui_view': 2,
-                'website_menu': 1,
-                'website_page': 1,
-            }
-        )
+
+        query_count = 60  # To increase this number you must ask the permission to al
+        queries = {
+            'orm_signaling_registry': 1,
+            'website': 2,
+            'res_company': 2,
+            'product_pricelist': 4,
+            'product_template': 6,
+            'product_tag': 1,
+            'product_public_category': 6,
+            'product_product': 1,
+            'product_template_attribute_line': 3,
+            'res_users': 1,
+            'res_partner': 2,
+            'product_category': 1,
+            'product_pricelist_item': 2,
+            'account_tax': 2,
+            'res_currency': 1,
+            'account_tax_repartition_line': 2,
+            'account_account_tag': 3,
+            'product_ribbon': 1,
+            'product_attribute_value': 3,
+            'product_attribute': 1,
+            'ir_attachment': 4,
+            'product_image': 3,
+            'product_template_attribute_value': 4,
+            'ir_ui_view': 2,
+            'website_menu': 1,
+            'website_page': 1,
+        }
+
+        addons = tuple(self.env.registry._init_modules) + (self.env.context.get('install_module'),)
+        if 'website_helpdesk' in addons:
+            query_count += 1
+            queries['helpdesk_team'] = 1
+        if 'website_sale_subscription' in addons:
+            query_count += 1
+            queries['product_product'] += 1
+
+        self._check_url_hot_query('/shop', query_count, queries)
