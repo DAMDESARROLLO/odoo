@@ -84,6 +84,7 @@ class TestStockCommon(ProductVariantsCommon):
         cls.MoveObj = cls.env['stock.move']
         cls.LotObj = cls.env['stock.lot']
         cls.StockLocationObj = cls.env['stock.location']
+
         # Warehouses
         cls.warehouse_1 = cls.env['stock.warehouse'].create({
             'name': 'Base Warehouse',
