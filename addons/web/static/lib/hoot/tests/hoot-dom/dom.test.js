@@ -63,7 +63,7 @@ const expectSelector = (...queryAllSelectors) => {
             message: `should return the same result from a tagged template literal`,
         });
         expect(fnNodes).toEqual(nodes, {
-            message: `should match ${nodes.length} nodes`,
+            message: `"${selector}" should match ${nodes.length} nodes`,
         });
     };
 
@@ -469,17 +469,33 @@ describe(parseUrl(import.meta.url), () => {
             expectSelector(".title:eq('1')").toEqualNodes(".title", { index: 1 });
             expectSelector('.title:eq("1")').toEqualNodes(".title", { index: 1 });
 
-            // :contains (text)
+            // :contains
             expectSelector("main > .text:contains(ipsum)").toEqualNodes("p");
-            expectSelector(".text:contains(/\\bL\\w+\\b\\sipsum/)").toEqualNodes("p");
-            expectSelector(".text:contains(item)").toEqualNodes("li");
+            expectSelector("footer:contains(Footer)").toEqualNodes("footer");
 
-            // :contains (value)
-            expectSelector("input:value(john)").toEqualNodes("[name=name],[name=email]");
-            expectSelector("input:value(john doe)").toEqualNodes("[name=name]");
+            // :text (string)
+            expectSelector(".text:text(first)").toEqualNodes("");
+            expectSelector(".text:text(item)").toEqualNodes("");
+            expectSelector(".text:text(first item)").toEqualNodes("li:nth-child(1)");
+            expectSelector(".text:text('LAST ITEM')").toEqualNodes("li:nth-child(3)");
+            expectSelector("footer:text(Footer)").toEqualNodes("");
+            expectSelector("footer em:text(Footer)").toEqualNodes("footer > em");
+
+            // :text (regex)
+            expectSelector(".text:text(/.*/)").toEqualNodes(".text");
+            expectSelector(".text:text(/\\bL\\w+\\b\\sipsum/)").toEqualNodes("p");
+            expectSelector(".text:text(/item/)").toEqualNodes("li");
+            expectSelector(".text:text(/first|second/)").toEqualNodes("");
+            expectSelector(".text:text(/first|second/i)").toEqualNodes(
+                "li:nth-child(1),li:nth-child(2)"
+            );
+
+            // :value
+            expectSelector("input:value(john)").toEqualNodes("");
+            expectSelector("input:value(john doe)").toEqualNodes("");
+            expectSelector(`input:value("(JOD)")`).toEqualNodes("");
+            expectSelector("input:value(johndoe)").toEqualNodes("");
             expectSelector("input:value('John Doe (JOD)')").toEqualNodes("[name=name]");
-            expectSelector(`input:value("(JOD)")`).toEqualNodes("[name=name]");
-            expectSelector("input:value(johndoe)").toEqualNodes("[name=email]");
             expectSelector("select:value(mr)").toEqualNodes("[name=title]");
             expectSelector("select:value(unknown value)").toEqualNodes("");
 
@@ -524,11 +540,11 @@ describe(parseUrl(import.meta.url), () => {
                 `main:first-of-type:not(:has(:contains(This text does not exist))):contains('List header') > form:has([name="name"]):contains("Form title"):nth-child(6).overflow-auto:visible select[name=job] option:selected`
             ).toEqualNodes("select[name=job] option:first-child");
 
-            // :contains & commas
+            // :contains|:text & commas
             expectSelector(`p:contains(velit,)`).toEqualNodes("p");
             expectSelector(`p:contains('velit,')`).toEqualNodes("p");
             expectSelector(`p:contains(", tristique")`).toEqualNodes("p");
-            expectSelector(`p:contains(/\\bvelit,/)`).toEqualNodes("p");
+            expectSelector(`p:text(/\\bvelit,/)`).toEqualNodes("p");
         });
 
         // Whatever, at this point I'm just copying failing selectors and creating
@@ -744,7 +760,7 @@ describe(parseUrl(import.meta.url), () => {
             `);
 
             expectSelector(
-                `.o_content:has(.o_field_widget[name=messages]):has(td:contains(/^bbb$/)):has(td:contains(/^\\[test_trigger\\] Mitchell Admin$/))`
+                `.o_content:has(.o_field_widget[name=messages]):has(td:text(bbb)):has(td:text([test_trigger] Mitchell Admin))`
             ).toEqualNodes(".o_content");
         });
 

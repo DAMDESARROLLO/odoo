@@ -8,7 +8,7 @@
         steps: () => [
         {
             content: "Select the Short (TEST) product",
-            trigger: `.oe_product_cart a:contains(/^Short \\(TEST\\)$/)`,
+            trigger: `.oe_product_cart a:text("Short (TEST)")`,
             run: "click",
             expectUnloadPage: true,
         },

@@ -142,7 +142,7 @@ registerWebsitePreviewTour('test_html_editor_scss', {
         },
         {
             content: "open html editor",
-            trigger: '.o_popover a[data-menu-xmlid="website.menu_ace_editor"]:contains(/^HTML/)',
+            trigger: '.o_popover a[data-menu-xmlid="website.menu_ace_editor"]:text(/^HTML/)',
             run: "click",
         },
         {
@@ -237,7 +237,7 @@ registerWebsitePreviewTour('test_html_editor_scss_2', {
         },
         {
             content: "open html editor",
-            trigger: '.o_popover a[data-menu-xmlid="website.menu_ace_editor"]:contains(/^HTML/)',
+            trigger: '.o_popover a[data-menu-xmlid="website.menu_ace_editor"]:text(/^HTML/)',
             run: "click",
         },
         {
@@ -317,7 +317,7 @@ registerWebsitePreviewTour(
         },
         {
             content: "Open HTML / CSS Editor",
-            trigger: '.o_popover a[data-menu-xmlid="website.menu_ace_editor"]:contains(/^HTML/)',
+            trigger: '.o_popover a[data-menu-xmlid="website.menu_ace_editor"]:text(/^HTML/)',
             run: "click",
         },
         {

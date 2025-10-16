@@ -58,7 +58,7 @@ registry.category("web_tour.tours").add("ReceiptScreenTour", {
             PaymentScreen.clickTipButton(),
             {
                 content: "click numpad button: 1",
-                trigger: ".modal div.numpad button:contains(/^1/)",
+                trigger: ".modal div.numpad button:text(/^1/)",
                 run: "click",
             },
             NumberPopup.isShown("1"),

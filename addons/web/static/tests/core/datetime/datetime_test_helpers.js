@@ -149,7 +149,7 @@ export function getPickerCell(expr, inBounds = false) {
     const cells = queryAll(
         `.o_datetime_picker .o_date_item_cell${
             inBounds ? ":not(.o_out_of_range)" : ""
-        }:contains("/^${expr}$/")`
+        }:text(${expr})`
     );
     return cells.length === 1 ? cells[0] : cells;
 }

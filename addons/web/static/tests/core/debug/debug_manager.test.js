@@ -534,7 +534,7 @@ describe("DebugMenu", () => {
             views: [[false, "form"]],
         });
         await contains(".o_debug_manager button").click();
-        await contains(".dropdown-menu .dropdown-item:contains(/^Data/)").click();
+        await contains(".dropdown-menu .dropdown-item:text(/^Data/)").click();
         expect(".modal").toHaveCount(1);
         const data = queryText(".modal-body pre");
         const modalObj = JSON.parse(data);
