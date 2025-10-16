@@ -31,6 +31,8 @@ from odoo.tools import SQL
 from odoo.tools.image import image_process
 from odoo.tools.sql import escape_psql
 from odoo.tools.translate import _
+from odoo.tools.json import scriptsafe as json_scriptsafe
+from odoo.addons.web.models.markup_data import MarkupData
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +160,21 @@ class Website(models.Model):
 
     def _default_social_twitter(self):
         return self.env.ref('base.main_company').social_twitter
+
+    def _get_company_structured_data(self, company=None):
+        self.ensure_one()
+        company = company or self.company_id
+        if not company:
+            return False
+        base_url = self.get_base_url()
+        logo_path = self.image_url(company, 'logo')
+        logo = f'{base_url}{logo_path}' if logo_path else False
+        payload = MarkupData.organization(
+            name=company.name,
+            url=base_url,
+            logo=logo,
+        )
+        return json_scriptsafe.dumps(payload, indent=2)
 
     def _default_social_tiktok(self):
         return self.env.ref('base.main_company').social_tiktok

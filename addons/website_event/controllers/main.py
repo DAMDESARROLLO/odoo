@@ -3,15 +3,18 @@ import werkzeug
 
 from ast import literal_eval
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from werkzeug.exceptions import NotFound
 
 from odoo import fields, http, _
+from odoo.addons.web.models.markup_data import MarkupData
 from odoo.addons.website.controllers.main import QueryURL
+from odoo.addons.website.tools import text_from_html
 from odoo.fields import Domain
 from odoo.http import request
 from odoo.tools.misc import get_lang
 from odoo.tools import lazy
+from odoo.tools.json import scriptsafe as json_scriptsafe
 from odoo.tools.translate import LazyTranslate
 from odoo.exceptions import UserError, ValidationError
 
@@ -165,6 +168,13 @@ class WebsiteEventController(http.Controller):
             'website': website
         }
 
+        structured_events = [self._get_event_structured_data(event) for event in events]
+        structured_events = [data for data in structured_events if data]
+        if structured_events:
+            values['events_structured_data_json'] = json_scriptsafe.dumps(structured_events, indent=2)
+        else:
+            values['events_structured_data_json'] = False
+
         return request.render("website_event.index", values)
 
     # ------------------------------------------------------------
@@ -218,7 +228,7 @@ class WebsiteEventController(http.Controller):
     def _prepare_event_register_values(self, event, **post):
         """Return the require values to render the template."""
         urls = lazy(event._get_event_resource_urls)
-        return {
+        values = {
             'event': event,
             'slots': event.event_slot_ids.filtered(
                         lambda s: s.start_datetime > datetime.now()
@@ -236,6 +246,94 @@ class WebsiteEventController(http.Controller):
             'registration_error_code': post.get('registration_error_code'),
             'website_visitor_timezone': request.env['website.visitor']._get_visitor_timezone(),
         }
+        structured_data = self._get_event_structured_data(event)
+        values['event_structured_data_json'] = structured_data and json_scriptsafe.dumps(structured_data, indent=2)
+        return values
+
+    def _structured_data_datetime(self, dt):
+        if not dt:
+            return False
+        converted = fields.Datetime.to_datetime(dt)
+        if not converted.tzinfo:
+            converted = converted.replace(tzinfo=timezone.utc)
+        return converted.isoformat()
+
+    def _get_event_offers_structured_data(self, event):
+        return False
+
+    def _get_event_structured_data(self, event):
+        website = request.website
+        name = event.name
+        if not name:
+            return False
+        base_url = website.get_base_url()
+        event_url = event.website_url or ''
+        if event_url:
+            event_url = f'{base_url}{event_url}'
+        else:
+            event_url = f'{base_url}/event/{event.id}'
+
+        image_url = website.image_url(event, 'image_1920')
+        if image_url:
+            image_url = f'{base_url}{image_url}'
+
+        description = event.subtitle or ''
+        if not description and event.description:
+            description = text_from_html(event.description, True)
+
+        start_date = self._structured_data_datetime(event.date_begin)
+        end_date = self._structured_data_datetime(event.date_end)
+
+        location = False
+        if event.address_id:
+            address_sudo = event.address_id.sudo()
+            street = address_sudo.street.strip() if address_sudo.street else None
+            city = address_sudo.city.strip() if address_sudo.city else None
+            state_name = address_sudo.state_id.name if address_sudo.state_id else None
+            zip_code = address_sudo.zip.strip() if address_sudo.zip else None
+            country_name = address_sudo.country_id.name if address_sudo.country_id else None
+            address = MarkupData.postal_address(
+                street_address=street,
+                locality=city,
+                region=state_name,
+                postal_code=zip_code,
+                country=country_name,
+            )
+            location = MarkupData.place(
+                name=address_sudo.display_name or None,
+                address=address,
+            )
+
+        organizer = False
+        if event.organizer_id:
+            organizer_partner = event.organizer_id.sudo()
+            organizer_name = organizer_partner.display_name or None
+            organizer_url = organizer_partner.website or None
+            organizer = MarkupData.organization(
+                name=organizer_name,
+                url=organizer_url,
+            )
+
+        offers = self._get_event_offers_structured_data(event)
+
+        event_status = 'https://schema.org/EventScheduled'
+        attendance_mode = 'https://schema.org/OnlineEventAttendanceMode'
+        if event.address_id:
+            attendance_mode = 'https://schema.org/OfflineEventAttendanceMode'
+
+        return MarkupData.event(
+            name=name,
+            url=event_url,
+            description=description or None,
+            image=image_url,
+            start_date=start_date,
+            end_date=end_date,
+            location=location,
+            organizer=organizer,
+            offers=offers,
+            event_status=event_status,
+            attendance_mode=attendance_mode,
+        )
 
     def _process_tickets_form(self, event, form_details):
         """ Process posted data about ticket order. Generic ticket are supported

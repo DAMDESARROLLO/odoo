@@ -3,13 +3,14 @@
 import logging
 import math
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from odoo import api, fields, models, tools, _
 from odoo.exceptions import UserError, ValidationError, AccessError
 from odoo.fields import Domain
 from odoo.tools import sql, SQL
 from odoo.tools.json import scriptsafe as json_safe
+from odoo.addons.web.models.markup_data import MarkupData
 
 _logger = logging.getLogger(__name__)
 
@@ -783,6 +784,15 @@ class ForumPost(models.Model):
     # WEBSITE
     # ----------------------------------------------------------------------
 
+    @staticmethod
+    def _structured_data_format_datetime(dt):
+        if not dt:
+            return False
+        as_datetime = fields.Datetime.to_datetime(dt)
+        if not as_datetime.tzinfo:
+            as_datetime = as_datetime.replace(tzinfo=timezone.utc)
+        return as_datetime.isoformat()
+
     def _get_microdata(self):
         """
         Generate structured data (microdata) for the post.
@@ -801,18 +811,15 @@ class ForumPost(models.Model):
         if not suggested_posts and not correct_posts:
             return None
 
-        structured_data = {
-            "@context": "https://schema.org",
-            "@type": "QAPage",
-            "mainEntity": self._get_structured_data(post_type="question"),
-        }
+        question_data = self._get_structured_data(post_type="question")
         if correct_posts:
-            structured_data["mainEntity"]["acceptedAnswer"] = correct_posts[0]._get_structured_data()
+            question_data['acceptedAnswer'] = correct_posts[0]._get_structured_data()
         if suggested_posts:
-            structured_data["mainEntity"]["suggestedAnswer"] = [
+            question_data['suggestedAnswer'] = [
                 suggested_post._get_structured_data()
                 for suggested_post in suggested_posts
             ]
+        structured_data = MarkupData.qa_page(main_entity=question_data)
         return json_safe.dumps(structured_data, indent=2)
 
     def _get_structured_data(self, post_type="answer"):
@@ -822,26 +829,30 @@ class ForumPost(models.Model):
         Returns:
             dict: microdata.
         """
-        res = {
-            "upvoteCount": self.vote_count,
-            "datePublished": self.create_date.isoformat() + 'Z',
-            "url": self.env['ir.http']._url_for(self.website_url),
-            "author": {
-                "@type": "Person",
-                "name": self.create_uid.sudo().name,
-            },
-        }
-        if post_type == "answer":
-            res["@type"] = "Answer"
-            res["text"] = self.plain_content
-        else:
-            res["@type"] = "Question"
-            res["name"] = self.name
-            res["text"] = self.plain_content or self.name
-            res["answerCount"] = self.child_count
+        author = MarkupData.person(
+            name=self.create_uid.sudo().name,
+        )
         if self.create_uid.sudo().website_published:
-            res["author"]["url"] = self.env['ir.http']._url_for(f"/profile/user/{ self.create_uid.sudo().id }")
-        return res
+            author['url'] = self.env['ir.http']._url_for(f"/profile/user/{self.create_uid.sudo().id}")
+        published = self._structured_data_format_datetime(self.create_date)
+        url = self.env['ir.http']._url_for(self.website_url)
+        if post_type == "answer":
+            return MarkupData.answer(
+                text=self.plain_content or self.name,
+                url=url,
+                author=author,
+                date_published=published,
+                upvote_count=self.vote_count,
+            )
+        return MarkupData.question(
+            name=self.name,
+            text=self.plain_content or self.name,
+            url=url,
+            author=author,
+            date_published=published,
+            upvote_count=self.vote_count,
+            answer_count=self.child_count,
+        )
 
     def go_to_website(self):
         self.ensure_one()

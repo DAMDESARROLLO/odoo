@@ -4,6 +4,7 @@
 from odoo.addons.website_slides.controllers.main import WebsiteSlides
 from odoo.http import request, route
 from odoo.tools import format_amount
+from odoo.tools.json import scriptsafe as json_scriptsafe
 
 
 class WebsiteSaleSlides(WebsiteSlides):
@@ -26,6 +27,11 @@ class WebsiteSaleSlides(WebsiteSlides):
             product = request.env['product.product'].search([('id', '=', channel.product_id.id)]) if channel.product_id else request.env['product.product']
             if product:
                 values['product_info'] = product._get_combination_info_variant()
+                markup_data = product._to_markup_data(request.website)
+                values['channel_structured_data_json'] = json_scriptsafe.dumps(markup_data, indent=2)
             else:
                 values['product_info'] = False
+                values['channel_structured_data_json'] = False
+        else:
+            values['channel_structured_data_json'] = False
         return values
