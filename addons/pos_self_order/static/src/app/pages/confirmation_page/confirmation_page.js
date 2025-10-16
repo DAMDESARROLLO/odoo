@@ -48,7 +48,9 @@ export class ConfirmationPage extends Component {
     }
 
     get confirmedOrder() {
-        return this.selfOrder.currentOrder;
+        return this.selfOrder.models["pos.order"].find(
+            (o) => o.access_token === this.props.orderAccessToken
+        );
     }
 
     async initOrder(retry = true) {
