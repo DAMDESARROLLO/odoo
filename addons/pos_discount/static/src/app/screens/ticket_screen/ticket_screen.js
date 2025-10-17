@@ -11,7 +11,7 @@ patch(TicketScreen.prototype, {
         const destinationOrder = this.pos.getOrder();
 
         if (discountLine && destinationOrder && !destinationOrder.getDiscountLine()) {
-            const globalDiscount = -discountLine.displayPrice;
+            const globalDiscount = -discountLine.priceIncl;
             const priceUnit =
                 (globalDiscount * destinationOrder.prices.taxDetails.total_amount) /
                     (order.amount_total + globalDiscount) || 1;

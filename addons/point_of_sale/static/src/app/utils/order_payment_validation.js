@@ -239,7 +239,7 @@ export default class OrderPaymentValidation {
     }
 
     checkCashRoundingHasBeenWellApplied() {
-        const useRound = this.pos.config.rounding_method && this.pos.config.only_round_cash_method;
+        const useRound = this.pos.config.hasCashRounding;
         if (!useRound) {
             return true;
         }

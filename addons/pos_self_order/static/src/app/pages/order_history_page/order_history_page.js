@@ -23,7 +23,7 @@ export class OrdersHistoryPage extends Component {
     }
 
     getPrice(line) {
-        return this.selfOrder.config.iface_tax_included ? line.displayPrice : line.displayPriceUnit;
+        return line.displayPrice;
     }
 
     getOrderState(state) {

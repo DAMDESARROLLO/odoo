@@ -373,7 +373,7 @@ patch(PosOrder.prototype, {
      */
     _getPointsCorrection(program) {
         const rewardLines = this.lines.filter((line) => line.is_reward_line);
-        if (!this._canGenerateRewards(program, this.getTotalWithTax(), this.getTotalWithoutTax())) {
+        if (!this._canGenerateRewards(program, this.priceIncl, this.priceExcl)) {
             return 0;
         }
         let res = 0;

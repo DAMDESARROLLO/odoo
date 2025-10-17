@@ -105,6 +105,7 @@ export class Orderline extends Component {
 
         const imageUrl = line.product_id?.getImageUrl();
         const basic = this.props.basic_receipt;
+        const unitPart = line.getQuantityStr().unitPart;
         const decimalPart = line.getQuantityStr().decimalPart;
         const decimalPoint = line.getQuantityStr().decimalPoint;
         const discount = line.getDiscountStr();
@@ -134,6 +135,7 @@ export class Orderline extends Component {
             discount: !basic && discount && discount !== "0" && !line.combo_parent_id && discount,
             discountPrice: formatCurrency(line.prices.no_discount_total_excluded, line.currency.id),
             displayPriceUnit: showPrice && line.price !== 0 && priceUnit,
+            unitPart: unitPart,
             decimalPart: decimalPart && `${decimalPoint}${decimalPart}`,
             productImage: this.props.showImage && imageUrl,
             taxGroup: this.props.showTaxGroup && taxGroup,

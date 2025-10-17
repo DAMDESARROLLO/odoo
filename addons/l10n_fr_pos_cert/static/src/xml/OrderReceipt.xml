@@ -15,7 +15,7 @@
                     Old unit price:
                     <span class="oldPrice">
                         <s>
-                            <t t-out="line.currencyDisplayPriceUnit" /> / Units
+                            <t t-out="line.currencyDisplayPrice" /> / Units
                         </s>
                     </span>
                 </div>

@@ -56,10 +56,7 @@ export class CustomerDisplayPosAdapter {
             unitPrice: line.currencyDisplayPriceUnit,
             packLotLines: line.packLotLines,
             comboParent: line.combo_parent_id?.getFullProductName?.() || "",
-            price_without_discount: formatCurrency(
-                line.unitPrices.no_discount_total_included,
-                line.currency
-            ),
+            price_without_discount: formatCurrency(line.displayPriceNoDiscount, line.currency),
         };
     }
 

@@ -5,7 +5,7 @@ export class AccountFiscalPosition extends Base {
     static pythonModel = "account.fiscal.position";
 
     getTaxesAfterFiscalPosition(taxes) {
-        if (this.tax_ids?.length == 0) {
+        if (!this.tax_ids?.length) {
             return [];
         }
 

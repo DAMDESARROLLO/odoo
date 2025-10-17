@@ -62,7 +62,7 @@ export class OrderWidget extends Component {
                     if (!line.combo_parent_id) {
                         acc.count += value.qty;
                     }
-                    acc.price += line.prices.total_included;
+                    acc.price += line.displayPrice;
                 }
                 return acc;
             },

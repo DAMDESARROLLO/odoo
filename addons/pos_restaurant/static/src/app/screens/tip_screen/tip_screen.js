@@ -96,7 +96,7 @@ export class TipScreen extends Component {
         const serverTipLine = await this.pos.data.create("pos.order.line", [serializedTipLine]);
         await this.pos.data.write("pos.order", [serverId], {
             is_tipped: true,
-            tip_amount: serverTipLine[0].displayPrice,
+            tip_amount: serverTipLine[0].priceIncl,
         });
         this.goNextScreen();
     }

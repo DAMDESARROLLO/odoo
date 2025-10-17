@@ -14,7 +14,7 @@ export class PosOrderlineAccounting extends Base {
             return "";
         }
 
-        if (this.getDiscountStr() === "100") {
+        if (this.getDiscount() === 100) {
             return _t("Free");
         }
 
@@ -30,18 +30,46 @@ export class PosOrderlineAccounting extends Base {
     get displayPrice() {
         return !this.combo_line_ids.length
             ? this.config.iface_tax_included === "total"
-                ? this.prices.total_included * this.order_id.orderSign
-                : this.prices.total_excluded * this.order_id.orderSign
+                ? this.priceIncl
+                : this.priceExcl
+            : this.combo_line_ids.reduce((total, cl) => {
+                  const price =
+                      this.config.iface_tax_included === "total" ? cl.priceIncl : cl.priceExcl;
+                  return total + price;
+              }, 0);
+    }
+    get displayPriceNoDiscount() {
+        return !this.combo_line_ids.length
+            ? this.config.iface_tax_included === "total"
+                ? this.priceInclNoDiscount
+                : this.priceExclNoDiscount
             : this.combo_line_ids.reduce((total, cl) => {
                   const price =
                       this.config.iface_tax_included === "total"
-                          ? cl.prices.total_included
-                          : cl.prices.total_excluded;
+                          ? cl.priceInclNoDiscount
+                          : cl.priceExclNoDiscount;
                   return total + price;
-              }, 0) * this.order_id.orderSign;
+              }, 0);
     }
     get displayPriceUnit() {
         return this.unitPrices.total_excluded * this.order_id.orderSign;
+    }
+
+    get priceIncl() {
+        return this.currency.round(this.prices.total_included * this.order_id.orderSign);
+    }
+    get priceExcl() {
+        return this.currency.round(this.prices.total_excluded * this.order_id.orderSign);
+    }
+    get priceInclNoDiscount() {
+        return this.currency.round(
+            this.prices.no_discount_total_included * this.order_id.orderSign
+        );
+    }
+    get priceExclNoDiscount() {
+        return this.currency.round(
+            this.prices.no_discount_total_excluded * this.order_id.orderSign
+        );
     }
 
     /**

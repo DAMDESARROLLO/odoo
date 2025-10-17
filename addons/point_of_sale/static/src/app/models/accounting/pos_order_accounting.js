@@ -76,7 +76,7 @@ export class PosOrderAccounting extends Base {
     }
     get orderIsRounded() {
         const cashPm = this.payment_ids.some((p) => p.payment_method_id.is_cash_count);
-        return this.config_id.cash_rounding && (cashPm || !this.config_id.only_round_cash_method);
+        return this.config.hasGlobalRounding || (cashPm && this.config.hasCashRounding);
     }
     get appliedRounding() {
         const total = this.prices.taxDetails.total_amount_no_rounding;
@@ -103,7 +103,7 @@ export class PosOrderAccounting extends Base {
         return this.prices.taxDetails.base_amount;
     }
     get totalDue() {
-        return this.config.cash_rounding && this.config.only_round_cash_method
+        return this.config.hasCashRounding
             ? this.currency.round(this.prices.taxDetails.total_amount_no_rounding)
             : this.currency.round(this.prices.taxDetails.total_amount);
     }
@@ -141,11 +141,7 @@ export class PosOrderAccounting extends Base {
      * The whole order is rounded instead.
      */
     shouldRound(paymentMethod) {
-        return (
-            this.config.cash_rounding &&
-            this.config.only_round_cash_method &&
-            paymentMethod.is_cash_count
-        );
+        return paymentMethod.is_cash_count && this.config.hasCashRounding;
     }
 
     /**
