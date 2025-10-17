@@ -4,10 +4,24 @@
 #
 msgid ""
 msgstr ""
+<<<<<<< 2578ca88e3e0dc59acccd5b7471ff7aa1007d1fc
 "Project-Id-Version: Odoo Server 18.3a1+e\n"
+||||||| c44c674e209e614dc645565b857c3332599b9902
+"Project-Id-Version: Odoo Server 16.0+e\n"
+=======
+"Project-Id-Version: Odoo Server saas~18.2+e\n"
+>>>>>>> 6221d055e75f4184ff49108ac700df52b88bb07e
 "Report-Msgid-Bugs-To: \n"
+<<<<<<< 2578ca88e3e0dc59acccd5b7471ff7aa1007d1fc
 "POT-Creation-Date: 2025-03-07 15:35+0000\n"
 "PO-Revision-Date: 2025-03-07 15:35+0000\n"
+||||||| c44c674e209e614dc645565b857c3332599b9902
+"POT-Creation-Date: 2023-03-28 07:33+0000\n"
+"PO-Revision-Date: 2023-03-28 07:33+0000\n"
+=======
+"POT-Creation-Date: 2025-10-17 07:23+0000\n"
+"PO-Revision-Date: 2025-10-17 07:23+0000\n"
+>>>>>>> 6221d055e75f4184ff49108ac700df52b88bb07e
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -116,6 +130,7 @@ msgid "Account Chart Template"
 msgstr ""
 
 #. module: l10n_jo
+<<<<<<< 2578ca88e3e0dc59acccd5b7471ff7aa1007d1fc
 #: model:account.report.column,name:l10n_jo.tax_report_vat_return_base
 msgid "Base"
 msgstr ""
@@ -128,6 +143,19 @@ msgstr ""
 #. module: l10n_jo
 #: model:ir.model.fields,field_description:l10n_jo.field_account_chart_template__id
 msgid "ID"
+||||||| c44c674e209e614dc645565b857c3332599b9902
+#: model:account.report.column,name:l10n_jo.tax_report_vat_return_balance
+msgid "Balance"
+=======
+#. odoo-python
+#: code:addons/l10n_jo/models/template_jo_standard.py:0
+msgid "Cash"
+msgstr ""
+
+#. module: l10n_jo
+#: model:account.report.column,name:l10n_jo.tax_report_vat_return_balance
+msgid "Balance"
+>>>>>>> 6221d055e75f4184ff49108ac700df52b88bb07e
 msgstr ""
 
 #. module: l10n_jo
