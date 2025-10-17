@@ -2,6 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from collections import defaultdict
+from odoo.addons.web.models.markup_data import MarkupData
 from odoo.http import request, route
 
 from odoo.addons.portal.controllers.portal import CustomerPortal
@@ -93,3 +94,26 @@ class WebsiteEventSaleController(WebsiteEventController):
                 return request.redirect("/shop/confirmation")
 
         return res
+
+    def _get_event_offers_structured_data(self, event):
+        offers = super()._get_event_offers_structured_data(event)
+        if offers:
+            return offers
+        tickets = event.event_ticket_ids.filtered(lambda ticket: not ticket.is_expired)
+        if not tickets:
+            return False
+        prices = [ticket.price_reduce or ticket.price or 0.0 for ticket in tickets]
+        if not prices:
+            return False
+        currency = event.company_id.currency_id or request.website.currency_id
+        availability = 'https://schema.org/InStock' if event.event_registrations_open else 'https://schema.org/SoldOut'
+        event_url = event.website_url or f'/event/{event.id}/register'
+        base_url = request.website.get_base_url()
+        return MarkupData.aggregate_offer(
+            price_currency=currency.name,
+            low_price=min(prices),
+            high_price=max(prices),
+            offer_count=len(prices),
+            availability=availability,
+            url=f'{base_url}{event_url}',
+        )

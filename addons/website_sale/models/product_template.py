@@ -15,6 +15,7 @@ from odoo.tools.translate import html_translate
 from odoo.addons.website.models import ir_http
 from odoo.addons.website.tools import text_from_html
 from odoo.addons.website_sale.const import SHOP_PATH
+from odoo.addons.web.models.markup_data import MarkupData
 
 # A delimiter that users aren't likely to search for in product codes.
 RARE_DELIMITER = '\u241E'
@@ -1021,17 +1022,15 @@ class ProductTemplate(models.Model):
             return self.product_variant_id._to_markup_data(website)
 
         base_url = website.get_base_url()
-        markup_data = {
-            '@context': 'https://schema.org/',
-            '@type': 'ProductGroup',
-            'name': self.name,
-            'image': f'{base_url}{website.image_url(self, "image_1920")}',
-            'url': f'{base_url}{self.website_url}',
-            'hasVariant': [product._to_markup_data(website) for product in self.product_variant_ids]
-        }
-        if self.description_ecommerce:
-            markup_data['description'] = text_from_html(self.description_ecommerce)
-        return markup_data
+        variants = [product._to_markup_data(website) for product in self.product_variant_ids]
+        description = text_from_html(self.description_ecommerce) if self.description_ecommerce else None
+        return MarkupData.product_group(
+            name=self.name,
+            url=f'{base_url}{self.website_url}',
+            image=f'{base_url}{website.image_url(self, "image_1920")}',
+            variants=variants,
+            description=description,
+        )
 
     def _get_ribbon(self, price_vals=None, auto_assign_ribbons=None, variant=None):
         """Return the ribbon to display for the current template.

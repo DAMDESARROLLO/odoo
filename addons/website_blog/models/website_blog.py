@@ -1,14 +1,31 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from datetime import datetime
+from datetime import timezone
 import random
 
 from odoo import api, models, fields, _
+from odoo.addons.web.models.markup_data import MarkupData
 from odoo.addons.website.tools import text_from_html
 from odoo.tools.json import scriptsafe as json_scriptsafe
 from odoo.tools.translate import html_translate
 from odoo.tools import html_escape
+
+
+def _structured_data_background_url(record, website):
+    background = record._get_background()
+    if not background or background == 'none':
+        return False
+
+    image_path = background[4:-1].strip('\'"')
+    if not image_path:
+        return False
+    if image_path.startswith(('http://', 'https://')):
+        return image_path
+    if image_path.startswith('//'):
+        return f'https:{image_path}'
+    base_url = website.get_base_url()
+    return f'{base_url}{image_path}'
 
 
 class BlogBlog(models.Model):
@@ -125,6 +142,23 @@ class BlogBlog(models.Model):
         for data in results_data:
             data['url'] = '/blog/%s' % data['id']
         return results_data
+
+    def _get_structured_data(self, website=None):
+        self.ensure_one()
+        website = website or self.env['website'].get_current_website()
+        base_url = website.get_base_url()
+        slug = self.env['ir.http']._slug(self)
+
+        description = self.website_meta_description or self.subtitle
+        if not description and self.content:
+            description = text_from_html(self.content, True)
+
+        return MarkupData.blog(
+            name=self.name,
+            url=f'{base_url}/blog/{slug}',
+            description=description,
+            image=_structured_data_background_url(self, website),
+        )
 
 
 class BlogTagCategory(models.Model):
@@ -326,6 +360,116 @@ class BlogPost(models.Model):
         res['default_opengraph']['og:title'] = self.name
         res['default_meta_description'] = self.subtitle
         return res
+
+    @staticmethod
+    def _structured_data_format_datetime(dt):
+        if not dt:
+            return False
+        as_datetime = fields.Datetime.to_datetime(dt)
+        if not as_datetime.tzinfo:
+            as_datetime = as_datetime.replace(tzinfo=timezone.utc)
+        return as_datetime.isoformat()
+
+    def _get_breadcrumb_structured_data(self, website=None):
+        self.ensure_one()
+        website = website or self.env['website'].get_current_website()
+        base_url = website.get_base_url()
+        items = [(website.name or base_url, base_url)]
+        if self.blog_id:
+            slug = self.env['ir.http']._slug(self.blog_id)
+            items.append((self.blog_id.name, f'{base_url}/blog/{slug}'))
+        items.append((self.name, f'{base_url}{self.website_url}'))
+        return MarkupData.breadcrumb_list(items)
+
+    def _get_structured_data(self, website=None):
+        website = website or self.env['website'].get_current_website()
+        base_url = website.get_base_url()
+        company = website.company_id
+
+        def _truncate_text(text, limit=300):
+            if not text:
+                return False
+            stripped = text.strip()
+            if len(stripped) <= limit:
+                return stripped
+            truncated = stripped[:limit].rsplit(' ', 1)[0].rstrip()
+            if not truncated:
+                truncated = stripped[:limit].rstrip()
+            return f'{truncated}...'
+
+        structured_data = []
+        for blog_post in self:
+            blog_post = blog_post.sudo()
+            post_url = f'{base_url}{blog_post.website_url}'
+            description = blog_post.website_meta_description or blog_post.subtitle or blog_post.teaser_manual or blog_post.teaser
+            content_text = text_from_html(blog_post.content, True) if blog_post.content else False
+            truncated_article = _truncate_text(content_text, 300) if content_text else False
+            word_count = len(content_text.split()) if content_text else None
+
+            author = False
+            if blog_post.author_id:
+                author_partner = blog_post.author_id.sudo()
+                author = MarkupData.person(
+                    name=author_partner.display_name or blog_post.author_name,
+                )
+
+            publisher = False
+            if company:
+                logo_url = website.image_url(company, 'logo')
+                full_logo_url = f'{base_url}{logo_url}' if logo_url else False
+                publisher = MarkupData.organization(
+                    name=company.name,
+                    url=base_url,
+                    logo=full_logo_url,
+                )
+
+            speakable = {
+                '@type': 'SpeakableSpecification',
+                'xpath': [
+                    "//h1[contains(@class, 'o_wblog_post_name')]",
+                    "//div[contains(@class, 'o_wblog_post_subtitle')]",
+                    "//div[@id='o_wblog_post_content']",
+                ],
+            }
+
+            post_language = False
+            if blog_post.website_id and blog_post.website_id.default_lang_id:
+                post_language = blog_post.website_id.default_lang_id.code
+            elif website.default_lang_id:
+                post_language = website.default_lang_id.code
+            if post_language:
+                post_language = post_language.replace('_', '-')
+
+            is_part_of = False
+            if blog_post.blog_id:
+                blog_slug = self.env['ir.http']._slug(blog_post.blog_id)
+                blog_url = f'{base_url}/blog/{blog_slug}'
+                is_part_of = MarkupData.blog(
+                    name=blog_post.blog_id.name,
+                    url=blog_url,
+                    description=blog_post.blog_id.subtitle or None,
+                    image=_structured_data_background_url(blog_post.blog_id, website),
+                )
+
+            structured_data.append(MarkupData.blog_posting(
+                headline=blog_post.name,
+                url=post_url,
+                description=description,
+                article_body=truncated_article,
+                image=_structured_data_background_url(blog_post, website),
+                date_published=blog_post._structured_data_format_datetime(blog_post.post_date or blog_post.create_date),
+                date_modified=blog_post._structured_data_format_datetime(blog_post.write_date),
+                author=author,
+                publisher=publisher,
+                keywords=', '.join(blog_post.tag_ids.mapped('name')) if blog_post.tag_ids else None,
+                article_section=blog_post.blog_id.name if blog_post.blog_id else None,
+                speakable=speakable,
+                id=post_url,
+                in_language=post_language,
+                is_part_of=is_part_of,
+                word_count=word_count,
+            ))
+        return structured_data
 
     @api.model
     def _search_get_detail(self, website, order, options):

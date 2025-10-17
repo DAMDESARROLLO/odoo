@@ -173,6 +173,8 @@
         google font is actually used. Note that if no font is used, the
         preconnect is actually not connecting to the google servers. -->
         <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin=""/>
+        <t t-set="company_structured_data_json" t-value="website._get_company_structured_data()"/>
+        <script t-if="company_structured_data_json" type="application/ld+json" t-out="company_structured_data_json"/>
     </xpath>
 
     <xpath expr="//head/script" position="before">

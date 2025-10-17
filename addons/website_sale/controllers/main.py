@@ -21,6 +21,7 @@ from odoo.addons.html_editor.tools import get_video_thumbnail
 from odoo.addons.payment.controllers import portal as payment_portal
 from odoo.addons.sale.controllers import portal as sale_portal
 from odoo.addons.website.controllers.main import QueryURL
+from odoo.addons.web.models.markup_data import MarkupData
 from odoo.addons.website.models.ir_http import sitemap_qs2dom
 from odoo.addons.website_sale.const import SHOP_PATH
 from odoo.addons.website_sale.models.website import (
@@ -848,29 +849,12 @@ class WebsiteSale(payment_portal.PaymentPortal):
         :return: The JSON-LD markup data.
         :rtype: dict
         """
-        return {
-            '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            'itemListElement': [
-                {
-                    '@type': 'ListItem',
-                    'position': 1,
-                    'name': 'All Products',
-                    'item': f'{base_url}{self._get_shop_path()}',
-                },
-                {
-                    '@type': 'ListItem',
-                    'position': 2,
-                    'name': category.name,
-                    'item': f'{base_url}{self._get_shop_path(category)}',
-                },
-                {
-                    '@type': 'ListItem',
-                    'position': 3,
-                    'name': product_name,
-                }
-            ]
-        }
+        items = [
+            (_('All Products'), f'{base_url}{self._get_shop_path()}'),
+            (category.name, f'{base_url}{self._get_shop_path(category)}'),
+            (product_name, None),
+        ]
+        return MarkupData.breadcrumb_list(items)
 
     @route(
         '/shop/change_pricelist/<model("product.pricelist"):pricelist>',
