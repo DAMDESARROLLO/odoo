@@ -551,6 +551,12 @@ export class SelfOrder extends Reactive {
                     );
                 }
 
+                const orderUuid = this.router.getOrderUuid();
+                if (orderUuid) {
+                    const order = this.models["pos.order"].getBy("uuid", orderUuid);
+                    this.currentTable = order?.table_id;
+                }
+
                 this.ordering = true;
             }
 
@@ -619,6 +625,7 @@ export class SelfOrder extends Reactive {
                     access_token: this.access_token,
                     table_identifier:
                         this.currentOrder?.self_ordering_table_id?.identifier || tableIdentifier,
+                    order_uuid: this.currentOrder?.uuid,
                 }
             );
             const result = this.models.connectNewData(data);
@@ -646,6 +653,7 @@ export class SelfOrder extends Reactive {
 
     async getUserDataFromServer(tokens = []) {
         const tableIdentifier = this.router.getTableIdentifier([]);
+        const orderUuid = this.router.getOrderUuid();
         const dbAccessToken = this.models["pos.order"]
             .filter((o) => o.state === "draft" && typeof o.id === "number")
             .map((order) => ({
@@ -663,7 +671,7 @@ export class SelfOrder extends Reactive {
         }));
 
         const accessTokens = [...dbAccessToken, ...argTokens];
-        if (Object.keys(accessTokens).length === 0 && !tableIdentifier) {
+        if (Object.keys(accessTokens).length === 0 && !tableIdentifier && !orderUuid) {
             return;
         }
 
@@ -672,7 +680,11 @@ export class SelfOrder extends Reactive {
                 access_token: this.access_token,
                 order_access_tokens: accessTokens,
                 table_identifier: tableIdentifier,
+                order_uuid: orderUuid,
             });
+            if (this.router.getOrderUuid() && Object.entries(data).length === 0) {
+                this.router.removeOrderUuid();
+            }
             this.selectedOrderUuid = null;
             const result = this.models.connectNewData(data);
             const openOrder = result["pos.order"]?.find((o) => o.state === "draft");
