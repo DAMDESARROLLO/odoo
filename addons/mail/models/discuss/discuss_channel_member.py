@@ -9,7 +9,7 @@ from markupsafe import Markup
 from odoo import api, fields, models, _
 from odoo.addons.mail.tools.discuss import Store
 from odoo.addons.mail.tools.web_push import PUSH_NOTIFICATION_ACTION, PUSH_NOTIFICATION_TYPE
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError, RedirectWarning
 from odoo.fields import Domain
 from odoo.tools import SQL
 
@@ -32,6 +32,15 @@ class DiscussChannelMember(models.Model):
     is_self = fields.Boolean(compute="_compute_is_self", search="_search_is_self")
     # channel
     channel_id = fields.Many2one("discuss.channel", "Channel", ondelete="cascade", required=True, bypass_search_access=True)
+    channel_role = fields.Selection(
+        [("owner", "Owner"), ("admin", "Admin")],
+        default=None,
+        string="Channel Role",
+        help="The role of the member in the channel. There is only one owner per channel."
+             "The owner can add and remove admins. All admins have the same rights."
+             "The owner and admins can edit the channel and its members.",
+        groups="base.group_system",
+    )
     # state
     custom_channel_name = fields.Char('Custom channel name')
     fetched_message_id = fields.Many2one('mail.message', string='Last Fetched', index="btree_not_null")
@@ -88,6 +97,16 @@ class DiscussChannelMember(models.Model):
         for member in self:
             if any(user._is_public() for user in member.partner_id.user_ids):
                 raise ValidationError(_("Channel members cannot include public users."))
+
+    @api.constrains('channel_role', 'channel_id')
+    def _check_channel_role_supported(self):
+        for member in self:
+            if member.channel_role and member.channel_id.channel_type not in ['group', 'channel']:
+                raise ValidationError(_(
+                    "The role '%(role_name)s' is not supported for the channel type '%(channel_type)s'.",
+                        role_name=member.channel_role,
+                        channel_type=member.channel_id.channel_type,
+                ))
 
     @api.depends_context("uid", "guest")
     def _compute_is_self(self):
@@ -378,6 +397,8 @@ class DiscussChannelMember(models.Model):
     def _to_store_defaults(self, target):
         return [
             Store.One("channel_id", [], as_thread=True),
+            # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
+            Store.Attr("channel_role", sudo=True),
             "create_date",
             "fetched_message_id",
             "last_seen_dt",
