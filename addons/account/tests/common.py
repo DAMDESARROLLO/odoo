@@ -130,15 +130,6 @@ class AccountTestInvoicingCommon(ProductCommon):
                 }),
             ],
         })
-        cls.pay_term_epd_mixed = cls.env['account.payment.term'].create({
-            'name': "2/7 Net 30",
-            'note': "Payment terms: 30 Days, 2% Early Payment Discount under 7 days",
-            'early_discount': True,
-            'discount_percentage': 2,
-            'discount_days': 7,
-            'early_pay_discount_computation': 'mixed',
-            'line_ids': [Command.create({'value': 'percent', 'value_amount': 100.0, 'nb_days': 30})],
-        })
 
         # ==== Partners ====
         cls.partner_a = cls.env['res.partner'].create({
