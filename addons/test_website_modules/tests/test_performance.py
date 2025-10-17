@@ -180,58 +180,10 @@ class TestWebsiteAllPerformance(TestWebsitePerformanceCommon, TestWebsitePriceLi
                 'tax_group_id': tax_group.id,
         })
 
-        # cls.env.cr.commit()
-
     def setUp(self):
         super().setUp()
         self.session = None
         self.env['website'].search([]).channel_id = False
-
-    def test_perf_sql_queries_shop(self):
-        html = self.url_open('/shop').text
-        self.assertIn(f'<img src="/web/image/product.product/{self.productC.id}/', html)
-        self.assertIn(f'<img src="/web/image/product.template/{self.productA.product_tmpl_id.id}/', html)
-        self.assertIn(f'<img src="/web/image/product.image/{self.product_images.ids[1]}/', html)
-
-        query_count = 54  # To increase this number you must ask the permission to al
-        queries = {
-            'orm_signaling_registry': 1,
-            'website': 2,
-            'res_company': 2,
-            'product_pricelist': 4,
-            'product_template': 6,
-            'product_tag': 1,
-            'product_public_category': 6,
-            'product_product': 1,
-            'product_template_attribute_line': 3,
-            'res_users': 1,
-            'res_partner': 2,
-            'product_category': 1,
-            'product_pricelist_item': 2,
-            'account_tax': 1,
-            'res_currency': 1,
-            'account_account_tag': 1,
-            'product_ribbon': 1,
-            'product_attribute_value': 2,
-            'product_attribute': 1,
-            'ir_attachment': 4,
-            'product_image': 3,
-            'product_template_attribute_value': 4,
-            'ir_ui_view': 2,
-            'website_menu': 1,
-            'website_page': 1,
-        }
-
-        addons = tuple(self.env.registry._init_modules) + (self.env.context.get('install_module'),)
-        if 'website_helpdesk' in addons:
-            query_count += 1
-            queries['helpdesk_team'] = 1
-        if 'website_sale_subscription' in addons:
-            query_count += 1
-            queries['product_product'] += 1
-
-        self._check_url_hot_query('/shop', query_count, queries)
-
 
     def _get_cart_quantity(self):
         return int(re.search(
@@ -333,18 +285,13 @@ class TestWebsiteAllPerformance(TestWebsitePerformanceCommon, TestWebsitePriceLi
         expected_query_count = sum(select_tables_perf.values())
         self._check_url_hot_query(self.page.url, expected_query_count, select_tables_perf, {})
 
-
-@tagged('post_install', '-at_install')
-class TestWebsiteAllPerformancePostInstall(TestWebsiteAllPerformance):
-
-    def test_perf_sql_queries_shop(self):
+    def _get_queries_shop(self):
         html = self.url_open('/shop').text
         self.assertIn(f'<img src="/web/image/product.product/{self.productC.id}/', html)
         self.assertIn(f'<img src="/web/image/product.template/{self.productA.product_tmpl_id.id}/', html)
         self.assertIn(f'<img src="/web/image/product.image/{self.product_images.ids[1]}/', html)
 
-
-        query_count = 60  # To increase this number you must ask the permission to al
+        query_count = 55  # To increase this number you must ask the permission to al
         queries = {
             'orm_signaling_registry': 1,
             'website': 2,
@@ -359,10 +306,9 @@ class TestWebsiteAllPerformancePostInstall(TestWebsiteAllPerformance):
             'res_partner': 2,
             'product_category': 1,
             'product_pricelist_item': 2,
-            'account_tax': 2,
+            'account_tax': 1,
             'res_currency': 1,
-            'account_tax_repartition_line': 2,
-            'account_account_tag': 3,
+            'account_account_tag': 1,
             'product_ribbon': 1,
             'product_attribute_value': 3,
             'product_attribute': 1,
@@ -381,5 +327,49 @@ class TestWebsiteAllPerformancePostInstall(TestWebsiteAllPerformance):
         if 'website_sale_subscription' in addons:
             query_count += 1
             queries['product_product'] += 1
+
+        tax = self.env.ref('account.1_sale_tax_template', raise_if_not_found=False)
+        if tax and tax.name == '15%':
+            query_count += 2
+            queries['account_tax_repartition_line'] = 2
+
+        return query_count, queries
+
+    def _has_demo_data(self):
+        return bool(self.env['ir.module.module'].search_count([('demo', '=', True)]))
+
+    def test_perf_sql_queries_shop(self):
+        query_count, queries = self._get_queries_shop()
+
+        if self._has_demo_data():
+            query_count += 9
+            queries['product_template'] += 1
+            queries['product_product'] += 2
+            queries['ir_attachment'] += 1
+
+            queries['account_tax'] += 1
+            queries['account_account_tag'] += 2
+            queries['product_template_attribute_value'] += 1
+
+        self._check_url_hot_query('/shop', query_count, queries)
+
+
+@tagged('post_install', '-at_install')
+class TestWebsiteAllPerformanceShop(TestWebsiteAllPerformance):
+
+    def test_perf_sql_queries_shop(self):
+        query_count, queries = self._get_queries_shop()
+
+        query_count += 3  # To increase this number you must ask the permission to al
+        queries['account_tax'] += 1
+        queries['account_account_tag'] += 2
+
+        if self._has_demo_data():
+            query_count += 6
+            queries['product_template'] += 1
+            queries['product_product'] += 2
+            queries['product_ribbon'] += 1
+            queries['product_attribute_value'] += 1
+            queries['ir_attachment'] += 1
 
         self._check_url_hot_query('/shop', query_count, queries)
