@@ -18,7 +18,7 @@ class TestAccountMoveInRefundOnchanges(AccountTestInvoicingCommon):
 
         cls.other_currency = cls.setup_other_currency('EUR')
 
-        cls.invoice = cls.init_invoice('in_refund', products=cls.product_a+cls.product_b)
+        cls.invoice = cls.old_init_invoice('in_refund', products=cls.product_a + cls.product_b)
 
         cls.product_line_vals_1 = {
             'product_id': cls.product_a.id,
