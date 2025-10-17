@@ -84,11 +84,36 @@ class L10nInTestInvoicingCommon(AccountTestInvoicingCommon):
         })
 
         # === Taxes === #
+<<<<<<< c642ea1e2e547dcf20788ca1a02c2c2ea946de3b
         cls.sgst_sale_5 = cls.env["account.chart.template"].ref('sgst_sale_5')
         cls.sgst_purchase_5 = cls.env["account.chart.template"].ref('sgst_purchase_5')
         cls.igst_sale_5 = cls.env["account.chart.template"].ref('igst_sale_5')
         cls.igst_sale_18 = cls.env["account.chart.template"].ref('igst_sale_18')
         cls.sgst_sale_18 = cls.env["account.chart.template"].ref('sgst_sale_18')
+||||||| 6af2b8a737c8517456c5402379a8380ce8e7d590
+        AccountChartTemplate = cls.env['account.chart.template']
+        cls.sgst_sale_5 = AccountChartTemplate.ref('sgst_sale_5')
+        cls.sgst_purchase_5 = AccountChartTemplate.ref('sgst_purchase_5')
+        cls.igst_sale_5 = AccountChartTemplate.ref('igst_sale_5')
+        cls.igst_sale_18 = AccountChartTemplate.ref('igst_sale_18')
+        cls.sgst_sale_18 = AccountChartTemplate.ref('sgst_sale_18')
+        cls.igst_sale_18_rcm = AccountChartTemplate.ref('igst_sale_18_rc')
+        cls.igst_sale_18_sez_lut = AccountChartTemplate.ref('igst_sale_18_sez_lut')
+        cls.igst_sale_18_sez_exp_lut = AccountChartTemplate.ref('igst_sale_18_sez_exp_lut')
+        cls.igst_sale_18_sez_exp = AccountChartTemplate.ref('igst_sale_18_sez_exp')
+=======
+        AccountChartTemplate = cls.env['account.chart.template']
+        cls.sgst_sale_5 = AccountChartTemplate.ref('sgst_sale_5')
+        cls.sgst_purchase_5 = AccountChartTemplate.ref('sgst_purchase_5')
+        cls.igst_sale_5 = AccountChartTemplate.ref('igst_sale_5')
+        cls.igst_sale_18 = AccountChartTemplate.ref('igst_sale_18')
+        cls.sgst_sale_18 = AccountChartTemplate.ref('sgst_sale_18')
+        cls.igst_sale_18_rcm = AccountChartTemplate.ref('igst_sale_18_rc')
+        cls.igst_sale_18_sez_lut = AccountChartTemplate.ref('igst_sale_18_sez_lut')
+        cls.igst_sale_18_sez_exp_lut = AccountChartTemplate.ref('igst_sale_18_sez_exp_lut')
+        cls.igst_sale_18_sez_exp = AccountChartTemplate.ref('igst_sale_18_sez_exp')
+        cls.igst_sale_18_sez_exp_inc = cls.igst_sale_18_sez_exp.copy({'price_include_override': 'tax_included'})
+>>>>>>> 878096c3bbc923e238c4a94252b568d6c5d99386
         cls.gst_with_cess = (
             cls.env['account.chart.template'].ref("sgst_sale_12")
             + cls.env['account.chart.template'].ref("cess_5_plus_1591_sale")
@@ -210,4 +235,40 @@ class L10nInTestInvoicingCommon(AccountTestInvoicingCommon):
         })
         move_debit_note_wiz.create_debit()
 
+<<<<<<< c642ea1e2e547dcf20788ca1a02c2c2ea946de3b
         return cls._set_vals_and_post(move=inv.debit_note_ids[0], ref=ref, line_vals=line_vals)
+||||||| 6af2b8a737c8517456c5402379a8380ce8e7d590
+        cls.invoice_with_export_lut = cls.init_invoice(
+            "out_invoice",
+            partner=cls.partner_foreign,
+            products=cls.product_a,
+            taxes=cls.igst_sale_18_sez_exp_lut,
+        )
+
+        cls.invoice_with_export_without_lut = cls.init_invoice(
+            "out_invoice",
+            partner=cls.partner_foreign,
+            products=cls.product_a,
+            taxes=cls.igst_sale_18_sez_exp,
+        )
+=======
+        cls.invoice_with_export_lut = cls.init_invoice(
+            "out_invoice",
+            partner=cls.partner_foreign,
+            products=cls.product_a,
+            taxes=cls.igst_sale_18_sez_exp_lut,
+        )
+
+        cls.invoice_with_export_without_lut = cls.init_invoice(
+            "out_invoice",
+            partner=cls.partner_foreign,
+            products=cls.product_a,
+            taxes=cls.igst_sale_18_sez_exp,
+        )
+        cls.invoice_with_export_without_lut_inc = cls.init_invoice(
+            "out_invoice",
+            partner=cls.partner_foreign,
+            products=cls.product_a,
+            taxes=cls.igst_sale_18_sez_exp_inc,
+        )
+>>>>>>> 878096c3bbc923e238c4a94252b568d6c5d99386
