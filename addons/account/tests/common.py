@@ -707,12 +707,6 @@ class AccountTestInvoicingCommon(ProductCommon):
         """
         date_today = fields.Date.today()
 
-        private_keys = [key for key in invoice_args if key.startswith('__')]
-        for key in private_keys:
-            invoice_args[key[2:]] = invoice_args[key]
-        for key in private_keys:
-            del invoice_args[key]
-
         # QoL: allow passing record immediately instead of getting the id / creating [Command.set(...)] everytime
         for key, value in invoice_args.items():
             invoice_args[key] = cls._get_command_ready_value(key, value)
@@ -721,6 +715,12 @@ class AccountTestInvoicingCommon(ProductCommon):
         none_keys = [key for key, val in invoice_args.items() if val is None]
         for key in none_keys:
             del invoice_args[key]
+
+        # QoL: if `invoice_date`/`date` is filled but not the other, autofill the other date fields
+        if invoice_args.get('invoice_date') and 'date' not in invoice_args:
+            invoice_args['date'] = invoice_args['invoice_date']
+        elif invoice_args.get('date') and 'invoice_date' not in invoice_args:
+            invoice_args['invoice_date'] = invoice_args['date']
 
         invoice = cls.env['account.move'].create([{
             'move_type': 'out_invoice',
