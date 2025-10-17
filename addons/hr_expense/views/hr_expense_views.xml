@@ -20,7 +20,7 @@
                     <!--  Optional -->
                     <field name="department_id" optional="hide" readonly="True"/>
                     <field name="date" optional="show" readonly="not is_editable"/>
-                    <field name="product_id" optional="show" readonly="not is_editable" required="1"/>
+                    <field name="product_id" optional="show" readonly="not is_editable"/>
                     <field name="payment_mode" optional="show" readonly="not is_editable"/>
                     <field name="activity_ids" widget="list_activity" optional="show"/>
                     <field name="analytic_distribution" widget="analytic_distribution"
@@ -192,7 +192,7 @@
 
                             <label for="product_id"/>
                             <div>
-                                <field name="product_id" required="1" readonly="not is_editable"
+                                <field name="product_id" readonly="not is_editable"
                                     context="{
                                         'default_type': 'service',
                                         'default_can_be_expensed': 1,
