@@ -18,6 +18,7 @@ export class PaymentScreenPaymentLines extends Component {
         sendPaymentCancel: Function,
         sendPaymentRequest: Function,
         sendPaymentReverse: Function,
+        sendPaymentConfirm: Function,
         updateSelectedPaymentline: Function,
         isRefundOrder: Boolean,
     };
@@ -28,12 +29,6 @@ export class PaymentScreenPaymentLines extends Component {
         this.dialog = useService("dialog");
     }
 
-    selectedLineClass(line) {
-        return { "payment-terminal": line.getPaymentStatus() };
-    }
-    unselectedLineClass(line) {
-        return {};
-    }
     async selectLine(paymentline) {
         this.props.selectLine(paymentline.uuid);
         if (this.ui.isSmall) {
