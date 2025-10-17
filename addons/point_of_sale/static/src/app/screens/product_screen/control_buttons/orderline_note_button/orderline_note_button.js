@@ -48,6 +48,7 @@ export class NoteButton extends Component {
                 note: payload,
             });
             selectedOrderline.qty = saved_quantity;
+            selectedOrderline.combo_line_ids?.forEach((line) => line.setOldQuantity());
         } else {
             this.setOrderlineNote(payload);
         }
