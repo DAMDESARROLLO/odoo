@@ -191,7 +191,7 @@
     </record>
 
     <record id="view_orders_to_invoice_tree" model="ir.ui.view">
-        <field name="name">sale.order.list (orders)</field>
+        <field name="name">sale.order.list (To Invoice)</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_order_tree"/>
         <field name="mode">primary</field>

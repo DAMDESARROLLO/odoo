@@ -376,8 +376,8 @@
 
  <!-- Allow edits (e.g. studio) without changing the often inherited base template -->
 <template id="document_tax_totals" inherit_id="account.document_tax_totals_template" primary="True">
-    <xpath expr="//t[1]/tr[2]/td[1]" position="inside">
-        <strong t-out="'(' + currency.name + ')'">(USD)</strong>
+    <xpath expr="//tr[@class='o_total']/td[1]" position="inside">
+        <strong t-out="'(' + currency.name + ')'"/>
     </xpath>
 </template>
 
