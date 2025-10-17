@@ -62,3 +62,9 @@
         width: 60px;
     }
 }
+
+@if $o-webclient-color-scheme == 'dark' {
+    .form-check-input {
+        --border-color: #6E7180;
+    }
+}
