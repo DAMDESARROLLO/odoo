@@ -2,11 +2,14 @@ import { Message } from "@mail/core/common/message_model";
 import { fields } from "@mail/core/common/record";
 
 import { patch } from "@web/core/utils/patch";
+import { rpc } from "@web/core/network/rpc";
 
 /** @type {import("models").Message} */
 const messagePatch = {
     setup() {
         super.setup();
+        this.child_ids = fields.Many("mail.message");
+        this.descendants = fields.Many("mail.message");
         this.hasEveryoneSeen = fields.Attr(false, {
             /** @this {import("models").Message} */
             compute() {
@@ -73,6 +76,13 @@ const messagePatch = {
      */
     showSeenIndicator(thread) {
         return this.isSelfAuthored && thread?.hasSeenFeature;
+    },
+    async fetchDescendants() {
+        const { data, descendants } = await rpc("/discuss/message/descendants", {
+            message_id: this.id,
+        });
+        this.store.insert(data);
+        this.descendants = descendants;
     },
 };
 patch(Message.prototype, messagePatch);
