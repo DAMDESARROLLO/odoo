@@ -11,6 +11,7 @@ present in a separate module as it contains models used only to perform
 tests independently to functional aspects of other models. """,
     'depends': [
         'mail',
+        'calendar',
         'test_orm',
     ],
     'data': [
