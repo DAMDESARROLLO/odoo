@@ -7,7 +7,6 @@ import { KeepLast } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
 import { renderToMarkup } from "@web/core/utils/render";
 import { getDataURLFromFile } from "@web/core/utils/urls";
-import { browser } from "@web/core/browser/browser";
 
 /**
  * Get list of companies via Autocomplete API
@@ -94,83 +93,31 @@ export function usePartnerAutocomplete() {
      * @returns {Promise}
      */
     function getCreateData(company, fieldsToKeep) {
-        return new Promise((resolve) => {
+        return enrichCompany(company).then((companyData) => {
             // Fetch additional company info via Autocomplete Enrichment API
-            const enrichPromise = enrichCompany(company);
+            const logoUrl = companyData.logo_url || false;
 
-            // Get logo
-            const logoPromise = company.logoUrl ? getCompanyLogo(company.logoUrl) : false;
-            whenAll([enrichPromise, logoPromise]).then(([companyData, logoData]) => {
-
-                if (companyData.error) {
-                    if (companyData.error_message === 'Insufficient Credit') {
-                        notifyNoCredits();
-                    }
-                    else if (companyData.error_message === 'No Account Token') {
-                        notifyAccountToken();
-                    }
-                    else {
-                        notification.add(companyData.error_message);
-                    }
-                    companyData = {
-                        ...company,
-                        ...companyData,
-                    };
+            if (companyData.error) {
+                if (companyData.error_message === 'Insufficient Credit') {
+                    notifyNoCredits();
                 }
-
-                resolve({
-                    company: companyData,
-                    logo: logoData
-                });
-            })
-        });
-    }
-
-    async function fetchNoCaching(url) {
-        try {
-            const response = await browser.fetch(
-                url,
-                {
-                    method: 'GET',
-                    cache: 'no-cache',
+                else if (companyData.error_message === 'No Account Token') {
+                    notifyAccountToken();
                 }
-            );
-            return await response.json();
-        } catch {
-            return {}
-        }
-    }
+                else {
+                    notification.add(companyData.error_message);
+                }
+                companyData = {
+                    ...company,
+                    ...companyData,
+                };
+            }
 
-    /**
-     * Use Clearbit API to get the company logo if there is a match with the company name or domain
-     *
-     * @param {string} value
-     * @returns {Promise}
-     * @private
-     */
-    async function getClearbitLogoUrl(company) {
-        let clearbitData = await fetchNoCaching(encodeURI(`https://autocomplete.clearbit.com/v1/companies/suggest?query=${company.name}`));
-        if (!clearbitData.length) {
-            if (company.domain) {
-                clearbitData = await fetchNoCaching(encodeURI(`https://autocomplete.clearbit.com/v1/companies/suggest?query=${company.domain}`));
-            }
-            if (!clearbitData.length) {
-                return '';
-            }
-        }
-        const firstResult = clearbitData[0];
-        if (
-            firstResult.name.toLowerCase() === company.name.toLowerCase()
-            ||
-            (
-                company.domain !== undefined
-                &&
-                firstResult.domain === company.domain
-            )
-        ){
-            return firstResult.logo;
-        }
-        return '';
+            return getCompanyLogo(logoUrl).then((logo_base64) => ({
+                company: companyData,
+                logo: logo_base64 || false,
+            }));
+        })
     }
 
     /**
@@ -235,7 +182,6 @@ export function usePartnerAutocomplete() {
         const suggestions = await keepLastOdoo.add(prom);
         await Promise.all(suggestions.map(async (suggestion) => {
             suggestion.query = value;  // Save queried value (name, VAT) for later
-            suggestion.logoUrl = await getClearbitLogoUrl(suggestion);
             suggestion.description = '';
             if (suggestion.city){
                 suggestion.description += suggestion.city;
@@ -247,21 +193,6 @@ export function usePartnerAutocomplete() {
             return suggestion;
         }));
         return suggestions;
-    }
-
-    /**
-     * Utility to wait for multiple promises
-     * Promise.all will reject all promises whenever a promise is rejected
-     * This utility will continue
-     *
-     * @param {Promise[]} promises
-     * @returns {Promise}
-     * @private
-     */
-    function whenAll(promises) {
-        return Promise.all(promises.map((p) => {
-            return Promise.resolve(p);
-        }));
     }
 
     /**
