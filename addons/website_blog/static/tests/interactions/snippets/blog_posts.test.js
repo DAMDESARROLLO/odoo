@@ -52,8 +52,6 @@ test("dynamic snippet blog posts loads items and displays them through template"
                   data-filter-id="1"
                   data-template-key="website_blog.dynamic_filter_template_blog_post_big_picture"
                   data-number-of-records="16"
-                  data-extra-classes="g-3"
-                  data-column-classes="col-12 col-sm-6 col-lg-4"
           >
               <div class="container">
                   <div class="row s_nb_column_fixed">

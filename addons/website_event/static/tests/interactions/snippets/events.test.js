@@ -52,8 +52,6 @@ test("dynamic snippet loads items and displays them through template", async () 
                   data-filter-by-tag-ids="[{&quot;id&quot;:5,&quot;name&quot;:&quot;Culture&quot;,&quot;display_name&quot;:&quot;Culture&quot;,&quot;category_id&quot;:&quot;2,Activity&quot;}]"
                   data-template-key="website_event.dynamic_filter_template_event_event_picture"
                   data-number-of-records="3"
-                  data-extra-classes="g-3"
-                  data-column-classes="col-12 col-sm-6 col-lg-4"
           >
               <div class="container">
                   <div class="row s_nb_column_fixed">
