@@ -4669,9 +4669,9 @@ class TestMrpOrder(TestMrpCommon):
         # No changes expected with the base scenario
         # Here no colors are expected except when the mo is started. The components are not consumed yet so a few colors are expected.
         mo = self._prepare_report_values(bom_2=True)
-        self._verify_report_main_decorators(mo)
+        self._verify_report_main_decorators(mo, sum_mo_cost='danger', comp_mo_cost='danger')
         mo.action_confirm()
-        self._verify_report_main_decorators(mo)
+        self._verify_report_main_decorators(mo, sum_mo_cost='danger', comp_mo_cost='danger')
         mo.action_start()
         self._verify_report_main_decorators(mo, sum_mo_cost='danger', comp_mo_cost='danger', op_real_cost='success')
         mo.button_mark_done()
@@ -4681,7 +4681,7 @@ class TestMrpOrder(TestMrpCommon):
         # Test for decorators colors of the report with a component having a bom (with MTO)
         # Colors are expected when the MO is confirmed as the BoM does not take the component MO cost into account
         mo = self._prepare_report_values(mto=True, bom_2=True)
-        self._verify_report_main_decorators(mo)
+        self._verify_report_main_decorators(mo, sum_mo_cost='danger', comp_mo_cost='danger')
         mo.action_confirm()
         self._verify_report_main_decorators(mo, sum_mo_cost='danger', comp_mo_cost='danger')
         mo.action_start()
@@ -4714,6 +4714,15 @@ class TestMrpOrder(TestMrpCommon):
         self._verify_report_main_decorators(mo, sum_mo_cost='danger', comp_mo_cost='danger', op_real_cost='danger')
         mo.button_mark_done()
         self._verify_report_main_decorators(mo, op_real_cost='danger', sum_real_cost='danger')
+
+    def test_mo_overview_bom_cost(self):
+        # The bom cost in the MO overview should reflect the sum of the costs of the lowest components
+        mo_1 = self._prepare_report_values()
+        data = self.env['report.mrp.report_mo_overview'].get_report_values(mo_1.id)
+        self.assertEqual(data['data']['summary']['bom_cost'], 150)
+        mo_2 = self._prepare_report_values(bom_2=True)
+        data = self.env['report.mrp.report_mo_overview'].get_report_values(mo_2.id)
+        self.assertEqual(data['data']['summary']['bom_cost'], 125)
 
     def test_update_mo_from_bom_with_kit(self):
         """
