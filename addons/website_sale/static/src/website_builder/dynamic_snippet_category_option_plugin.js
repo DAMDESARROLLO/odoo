@@ -29,7 +29,7 @@ export class DynamicSnippetCategoryOptionPlugin extends Plugin {
                 groups: ['website.group_website_designer'],
             }),
         ],
-        builder_actions: { ToggleClickableAction },
+        builder_actions: { ToggleClickableAction, SetColumnAction, SetCategoryGridSpacing, SetCategoryGridRoundness },
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
     };
 
@@ -63,6 +63,54 @@ export class ToggleClickableAction extends BuilderAction {
             : TEMPLATE_OPTIONS['default'];
     }
 }
+
+export class SetColumnAction extends BuilderAction {
+    static id = 'setColumns';
+    getValue({ editingElement }) {
+        return editingElement.querySelector('.dynamic_snippet_template').dataset.columns;
+    }
+    apply({ editingElement, value }) {
+        editingElement.querySelector('.dynamic_snippet_template').dataset.columns = value;
+        editingElement.querySelector('.o_category_container').style.setProperty('--DynamicCategory-columns', value);
+    }
+}
+
+export class SetCategoryGridSpacing extends BuilderAction {
+    static id = 'setCategoryGridSpacing';
+    getValue({ editingElement }) {
+        return editingElement.querySelector('.dynamic_snippet_template').dataset.spacing;
+    }
+    apply({ editingElement, value }) {
+        editingElement.querySelector('.dynamic_snippet_template').dataset.spacing = value;
+        let grid = editingElement.querySelector('.o_category_container');
+        grid.classList.forEach(cls => {
+            if (/^gap-\d+$/.test(cls)) {
+                grid.classList.remove(cls);
+            }
+        });
+        grid.classList.add(`gap-${value}`);
+    }
+}
+
+export class SetCategoryGridRoundness extends BuilderAction {
+    static id = 'setCategoryGridRoundness';
+    getValue({ editingElement }) {
+        return editingElement.querySelector('.dynamic_snippet_template').dataset.roundness;
+    }
+    apply({ editingElement, value }) {
+        editingElement.querySelector('.dynamic_snippet_template').dataset.roundness = value;
+        let grid = editingElement.querySelector('.o_category_container');
+        grid.classList.forEach(cls => {
+            if (/^rounded-\d+$/.test(cls)) {
+                grid.classList.remove(cls);
+            }
+        });
+        grid.classList.add(`rounded-${value}`);
+
+    }
+}
+
+
 
 registry.category('website-plugins').add(
     DynamicSnippetCategoryOptionPlugin.id, DynamicSnippetCategoryOptionPlugin,
