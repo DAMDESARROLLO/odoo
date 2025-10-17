@@ -22,7 +22,7 @@
                 <div
                     class="oe_product_cart o_carousel_product_card d-flex"
                     role="article"
-                    t-att-aria-label="product.display_name"
+                    t-att-aria-label="product.name"
                     t-att-data-add2cart-rerender="data.get('_add2cart_rerender')"
                     t-att-data-publish="product.website_published and 'on' or 'off'"
                 >
@@ -34,11 +34,11 @@
                             t-att-href="product.website_url"
                             t-attf-class="oe_product_image_link position-relative"
                             contenteditable="false"
-                            t-att-title="product.display_name"
+                            t-att-title="product.name"
                             >
                             <span
                                 role="img"
-                                t-attf-alt="{{product.display_name}} image"
+                                t-attf-alt="{{product.name}} image"
                                 class="oe_product_image_img_wrapper d-flex h-100 justify-content-center align-items-center"
                             >
                                 <span
@@ -66,10 +66,20 @@
                                     <a
                                         class="text-decoration-none"
                                         t-att-href="product.website_url"
-                                        t-att-content="product.display_name"
-                                        t-att-title="product.display_name"
-                                        t-field="product.display_name"
-                                    />
+                                        t-att-content="product.name"
+                                        t-att-title="product.name"
+                                    >
+                                        <span t-field="product.name"/>
+                                        <t
+                                            t-if="record.is_product_variant"
+                                            t-set="combination_name"
+                                            t-value="product.product_template_attribute_value_ids._get_combination_name()"
+                                        />
+                                        <span
+                                            t-if="combination_name"
+                                            t-out="'('+combination_name+')'"
+                                        />
+                                    </a>
                                 </h2>
                                 <!-- Description -->
                                 <div class="oe_subdescription_wrapper">
