@@ -32,7 +32,7 @@ export class WelcomePage extends Component {
     }
 
     joinChannel() {
-        if (!this.store.self_partner) {
+        if (!this.store.self_user) {
             this.store.self_guest?.updateGuestName(this.state.userName.trim());
         }
         browser.localStorage.setItem("discuss_call_preview_join_mute", !this.state.hasMicrophone);
