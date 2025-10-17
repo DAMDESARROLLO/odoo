@@ -2137,3 +2137,73 @@ class TestPackagePropagation(TestPackingCommon):
             {'name': 'p2', 'parent_package_id': packages[1].id, 'package_dest_id': False},
             {'name': 'p3', 'parent_package_id': packages[2].id, 'package_dest_id': False},
         ])
+
+    def test_entire_pack_update(self):
+        """ Checks that when updating the source/destination package of a move line, it properly updates the
+            destination package & the `is_entire_pack` flag, knowing that:
+            - If a new package is set as source, if it's an entire pack then it should set it as destination
+            - If that new package isn't complete, then it should remove the flag and the destination package
+            - If a change would cause a entire pack across multiple lines to be invalid, apply this to concerned lines as well
+        """
+        pack1, pack2, pack3, pack4 = self.env['stock.package'].create([{
+            'name': name,
+        } for name in ['p1', 'p2', 'p3', 'p4']])
+        self.env['stock.quant']._update_available_quantity(self.productA, self.warehouse.lot_stock_id, 5, package_id=pack1)
+        self.env['stock.quant']._update_available_quantity(self.productA, self.warehouse.lot_stock_id, 20, package_id=pack2)
+        self.env['stock.quant']._update_available_quantity(self.productA, self.warehouse.lot_stock_id, 5, package_id=pack3)
+        self.env['stock.quant']._update_available_quantity(self.productB, self.warehouse.lot_stock_id, 3, package_id=pack3)
+
+        pick = self.env['stock.picking'].create({
+            'picking_type_id': self.warehouse.pick_type_id.id,
+            'location_id': self.warehouse.lot_stock_id.id,
+            'location_dest_id': self.pack_location.id,
+            'move_ids': [
+                Command.create({
+                    'product_id': self.productA.id,
+                    'product_uom_qty': 5,
+                    'location_id': self.warehouse.lot_stock_id.id,
+                    'location_dest_id': self.pack_location.id,
+                }),
+                Command.create({
+                    'product_id': self.productB.id,
+                    'product_uom_qty': 3,
+                    'location_id': self.warehouse.lot_stock_id.id,
+                    'location_dest_id': self.pack_location.id
+                }),
+            ],
+        })
+        pick.action_confirm()
+        moveA = pick.move_ids.filtered(lambda m: m.product_id == self.productA)
+
+        self.assertRecordValues(pick.move_line_ids.sorted('product_id'), [
+            {'package_id': pack1.id, 'result_package_id': pack1.id, 'is_entire_pack': True},
+            {'package_id': pack3.id, 'result_package_id': False, 'is_entire_pack': False},
+        ])
+
+        # Use pack2 for ProductA. Should no longer be an entire pack, so no destination package.
+        moveA.move_line_ids.package_id = pack2
+        self.assertRecordValues(pick.move_line_ids.sorted('product_id'), [
+            {'package_id': pack2.id, 'result_package_id': False, 'is_entire_pack': False},
+            {'package_id': pack3.id, 'result_package_id': False, 'is_entire_pack': False},
+        ])
+
+        # Use pack3 for ProductA as well. While the package is now completely within the picking, their not set as destination so no entire pack
+        moveA.move_line_ids.package_id = pack3
+        self.assertRecordValues(pick.move_line_ids.sorted('product_id'), [
+            {'package_id': pack3.id, 'result_package_id': False, 'is_entire_pack': False},
+            {'package_id': pack3.id, 'result_package_id': False, 'is_entire_pack': False},
+        ])
+
+        # Set pack3 as destination for both products. Now it should be considered as an entire pack
+        pick.move_line_ids.result_package_id = pack3
+        self.assertRecordValues(pick.move_line_ids.sorted('product_id'), [
+            {'package_id': pack3.id, 'result_package_id': pack3.id, 'is_entire_pack': True},
+            {'package_id': pack3.id, 'result_package_id': pack3.id, 'is_entire_pack': True},
+        ])
+
+        # Assign pack4 as destination for ProductA. Now both lines should not be considered as entire packs.
+        moveA.move_line_ids.result_package_id = pack4
+        self.assertRecordValues(pick.move_line_ids.sorted('product_id'), [
+            {'package_id': pack3.id, 'result_package_id': pack4.id, 'is_entire_pack': False},
+            {'package_id': pack3.id, 'result_package_id': False, 'is_entire_pack': False},
+        ])

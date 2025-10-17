@@ -430,6 +430,8 @@ class StockMoveLine(models.Model):
         if 'result_package_id' in vals:
             # Either changed the result package or removed it
             packages_to_check = self.env['stock.package'].browse(self.result_package_id._get_all_package_dest_ids())
+        # May need to know which source packages were originally set for entire_pack checks
+        source_packages = self.package_id
         triggers = [
             ('location_id', 'stock.location'),
             ('location_dest_id', 'stock.location'),
@@ -534,10 +536,10 @@ class StockMoveLine(models.Model):
         if packages_to_check:
             # Clear the dest from packages if not linked to any active picking
             packages_to_check.filtered(lambda p: p.package_dest_id and not p.picking_ids).package_dest_id = False
-        if updates or 'quantity' in vals:
+        if any(field in vals for field in ['package_id', 'result_package_id', 'quantity']):
             # Updated fields could imply that entire packs are no longer entire.
-            if mls_to_update := self._get_lines_not_entire_pack():
-                mls_to_update.write({'is_entire_pack': False})
+            # If context is set (through 'qty_done' inverse), ignore this step.
+            self._update_entire_packs(source_packages, vals.get('result_package_id'))
 
         # As stock_account values according to a move's `product_uom_qty`, we consider that any
         # done stock move should have its `quantity_done` equals to its `product_uom_qty`, and
@@ -1065,21 +1067,48 @@ class StockMoveLine(models.Model):
                 'target': 'new'
             }
 
-    def _get_lines_not_entire_pack(self):
-        """ Checks within self for move lines that should no longer be considered as entire packs.
-        """
-        relevant_move_lines = self.filtered(lambda ml: ml.is_entire_pack)
-        if not relevant_move_lines:
-            return False
+    def _update_entire_packs(self, source_packages, new_result_package_id=None):
+        relevant_packages = self.package_id | source_packages
+        if not relevant_packages:
+            # Nothing is nor was picked from a package, we don't care.
+            return self.env['stock.move.line']
 
-        # If `result_package_id` was either removed or changed, cannot be considered as an entire pack anymore.
-        ids_to_update = set(relevant_move_lines.filtered(lambda ml: ml.package_id != ml.result_package_id).ids)
-        for package, move_lines in relevant_move_lines.grouped('package_id').items():
-            pickings = move_lines.picking_id
-            if not pickings._is_single_transfer() or not pickings._check_move_lines_map_quant_package(package):
-                ids_to_update.update(pickings.move_line_ids.filtered(lambda ml: ml.package_id == package).ids)
+        relevant_lines = self.env['stock.move.line'].search([('state', 'not in', ['done', 'cancel']), ('package_id', 'in', relevant_packages.ids)])
 
-        return self.env['stock.move.line'].browse(ids_to_update)
+        ids_to_set = set()
+        ids_to_unset_partial = set()
+        ids_to_unset_full = set()
+        for (pickings, package), move_lines in relevant_lines.grouped(lambda ml: (ml._get_related_pickings(), ml.package_id)).items():
+            move_lines_to_check = pickings.move_line_ids.filtered(lambda ml:
+                ml.product_id.is_storable
+                and (ml.package_id == package or ml.package_id in package.all_children_package_ids)
+            )
+
+            if package._check_move_lines_map_quant(move_lines_to_check)\
+               and all(ml.package_id == ml.result_package_id for ml in move_lines_to_check):
+                ids_to_set.update(move_lines_to_check.filtered(lambda ml: not ml.is_entire_pack).ids)
+            else:
+                if new_result_package_id is not None:
+                    for move_line in move_lines_to_check:
+                        if not move_line.is_entire_pack:
+                            continue
+                        if move_line.result_package_id.id == new_result_package_id:
+                            # Avoid removing the destination package that was just set.
+                            ids_to_unset_partial.add(move_line.id)
+                        else:
+                            ids_to_unset_full.add(move_line.id)
+                else:
+                    ids_to_unset_full.update(move_lines_to_check.filtered(lambda ml: ml.is_entire_pack).ids)
+
+        if ids_to_set:
+            self.env['stock.move.line'].browse(ids_to_set).is_entire_pack = True
+        if ids_to_unset_partial:
+            self.env['stock.move.line'].browse(ids_to_unset_partial).is_entire_pack = False
+        if ids_to_unset_full:
+            self.env['stock.move.line'].browse(ids_to_unset_full).write({
+                'is_entire_pack': False,
+                'result_package_id': False,
+            })
 
     def _put_in_pack(self, package_id=False, package_type_id=False, package_name=False):
         if package_id:
@@ -1231,3 +1260,8 @@ class StockMoveLine(models.Model):
     def _should_set_package(self):
         package_type = self.picking_id.picking_type_id
         return len(package_type) == 1 and package_type.set_package_type
+
+    def _get_related_pickings(self):
+        """ Get all pickings directly linked to the move lines. Overriden in `stock.picking.batch`.
+        """
+        return self.picking_id
