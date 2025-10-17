@@ -78,10 +78,12 @@ registry.category("web_tour.tours").add("self_order_preset_slot_tour", {
         Utils.clickBtn("Checkout"),
         CartPage.checkProduct("Coca-Cola", "2.53", "1"),
         Utils.clickBtn("Order"),
-        CartPage.selectRandomValueInInput(".slot-select"), // Selects the first available slot
+        CartPage.clickBtnFirstDayForSlotManagement(),
+        CartPage.clickFirstSlotRadioForSlotManagement(),
         {
             content: `Select value should be a future slot`,
-            trigger: ".slot-select",
+            trigger:
+                ".button.btn.btn-secondary:contains('Today'), .input.form-check-input[type='radio']:visible",
             run: ({ anchor }) => {
                 const slotTs = DateTime.fromFormat(anchor.value, "yyyy-MM-dd HH:mm:ss").ts;
                 // Only future slots should be available for selection
