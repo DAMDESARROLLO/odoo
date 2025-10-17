@@ -57,7 +57,7 @@ export class ResPartner extends Record {
     /** @type {ImStatus} */
     im_status = fields.Attr(null, {
         onUpdate() {
-            if (this.eq(this.store.self_partner) && this.im_status === "offline") {
+            if (this.eq(this.store.self_user?.partner_id) && this.im_status === "offline") {
                 this.store.env.services.im_status.updateBusPresence();
             }
         },

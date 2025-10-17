@@ -41,7 +41,7 @@ registerThreadAction("notification-settings", {
     },
     actionPanelOuterClass: "bg-100 border border-secondary",
     condition: ({ channel, owner, store }) =>
-        channel && store.self_partner && (!owner.props.chatWindow || owner.props.chatWindow.isOpen),
+        channel && store.self_user && (!owner.props.chatWindow || owner.props.chatWindow.isOpen),
     setup({ owner }) {
         if (!owner.props.chatWindow) {
             this.popover = usePopover(NotificationSettings, {

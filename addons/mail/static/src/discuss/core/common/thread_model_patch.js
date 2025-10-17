@@ -449,7 +449,7 @@ const threadPatch = {
         return (
             this.allowedToLeaveChannelTypes.includes(this.channel?.channel_type) &&
             this.group_ids.length === 0 &&
-            this.store.self_partner
+            this.store.self_user
         );
     },
     get allowedToUnpinChannelTypes() {
