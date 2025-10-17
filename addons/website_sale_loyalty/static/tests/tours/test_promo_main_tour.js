@@ -84,7 +84,7 @@ registry.category("web_tour.tours").add('shop_sale_loyalty', {
         ...tourUtils.addToCart({ productName: "Taxed Product", expectUnloadPage: true }),
             tourUtils.goToCart({quantity: 3}),
         {
-            trigger: ".oe_currency_value:contains(/74.00/):not(#cart_total)",
+            trigger: ".oe_currency_value:contains(74.00):not(#cart_total)",
         },
         {
             content: "check reduction amount got recomputed and merged both discount lines into one only",

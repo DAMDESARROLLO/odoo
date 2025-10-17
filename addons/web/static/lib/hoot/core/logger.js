@@ -290,13 +290,13 @@ export function makeNetworkLogger(prefix, title) {
          * Request logger: blue-ish.
          * @param {() => any} getData
          */
-        async logRequest(getData) {
+        logRequest(getData) {
             if (!logger.canLog("debug")) {
                 return;
             }
             const color = `color: #66e`;
             const styles = [`${color}; font-weight: bold;`, color];
-            $groupCollapsed(`-> %c${prefix}#${id}%c<${title}>`, ...styles, await getData());
+            $groupCollapsed(`-> %c${prefix}#${id}%c<${title}>`, ...styles, getData());
             $trace("request trace");
             $groupEnd();
         },
@@ -304,13 +304,13 @@ export function makeNetworkLogger(prefix, title) {
          * Response logger: orange.
          * @param {() => any} getData
          */
-        async logResponse(getData) {
+        logResponse(getData) {
             if (!logger.canLog("debug")) {
                 return;
             }
             const color = `color: #f80`;
             const styles = [`${color}; font-weight: bold;`, color];
-            $log(`<- %c${prefix}#${id}%c<${title}>`, ...styles, await getData());
+            $log(`<- %c${prefix}#${id}%c<${title}>`, ...styles, getData());
         },
     };
 }

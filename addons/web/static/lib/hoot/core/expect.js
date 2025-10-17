@@ -562,6 +562,12 @@ export function makeExpect(params) {
     }
 
     /**
+     * Expects the current test to have the `expected` amount of assertions. This
+     * number cannot be less than 1.
+     *
+     * Note that it is generally preferred to use `expect.step` and `expect.verifySteps`
+     * instead as it is more reliable and allows to test more extensively.
+     *
      * @param {number} expected
      */
     function assertions(expected) {
@@ -677,6 +683,11 @@ export function makeExpect(params) {
     }
 
     /**
+     * Expects the current test to have the `expected` amount of errors.
+     *
+     * This also means that from the moment this function is called, the test will
+     * accept that amount of errors before being considered as failed.
+     *
      * @param {number} expected
      */
     function errors(expected) {
@@ -718,6 +729,9 @@ export function makeExpect(params) {
     }
 
     /**
+     * Registers a step for the current test, that can be consumed by `expect.verifySteps`.
+     * Unconsumed steps will fail the test.
+     *
      * @param {unknown} value
      */
     function step(value) {
@@ -759,6 +773,8 @@ export function makeExpect(params) {
      * @param {VerifierOptions} [options]
      * @returns {boolean}
      * @example
+     *  expect.step("web_read_group");
+     *  expect.step([1, 2]);
      *  expect.verifySteps(["web_read_group", "web_search_read"]);
      */
     function verifySteps(steps, options) {
@@ -2417,6 +2433,13 @@ export class CaseError extends CaseEvent {
         this.message = error.message.split(R_WHITE_SPACE);
         /** @type {string} */
         this.stack = error.stack;
+
+        // Ensures that the stack contains the error name & message.
+        // This can happen when setting the 'message' after creating the error.
+        const errorNameAndMessage = String(error);
+        if (!this.stack.startsWith(errorNameAndMessage)) {
+            this.stack = errorNameAndMessage + this.stack.slice(error.name.length);
+        }
     }
 }
 

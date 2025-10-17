@@ -116,7 +116,7 @@ const duplicateSinglePage = [
     },
     {
         content: "Click on Duplicate",
-        trigger: '.o-dropdown--menu span:contains("Duplicate")',
+        trigger: '.o-dropdown--menu span:text("Duplicate")',
         run: "click",
     },
     {

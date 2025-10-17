@@ -124,7 +124,7 @@ export async function toggleKanbanColumnActions(columnIndex = 0) {
     await contains(".o_kanban_config .dropdown-toggle", { root: column, visible: false }).click();
     return (buttonText) => {
         const menu = getDropdownMenu(column);
-        return contains(`.dropdown-item:contains(/\\b${buttonText}\\b/i)`, { root: menu }).click();
+        return contains(`.dropdown-item:text(/\\b${buttonText}\\b/i)`, { root: menu }).click();
     };
 }
 

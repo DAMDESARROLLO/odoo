@@ -238,7 +238,7 @@ function testWebsitePageProperties() {
     steps.check.push(
         {
             content: "Verify page title",
-            trigger: ":iframe head:hidden title:contains(/Cool Page/)",
+            trigger: ":iframe head:hidden title:contains(Cool Page)",
         },
         ...assertPageCanonicalUrlIs("/cool-page"),
         stepUtils.goToUrl(getClientActionUrl("/new-page")),
@@ -293,7 +293,7 @@ function testWebsitePageProperties() {
     steps.checkTorndown.push(
         {
             content: "Verify page title",
-            trigger: ":iframe head:hidden title:contains(/New Page/)",
+            trigger: ":iframe head:hidden title:contains(New Page)",
         },
         ...assertPageCanonicalUrlIs("/new-page"),
         stepUtils.goToUrl(getClientActionUrl("/new-page")),
