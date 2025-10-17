@@ -964,7 +964,6 @@ registry.mediaVideo = publicWidget.Widget.extend(
             "instagram.com",
             "player.vimeo.com", "vimeo.com",
             "dailymotion.com",
-            "player.youku.com", "youku.com",
         ];
         if (!supportedDomains.includes(domain)) {
             // Unsupported domain, don't inject iframe
