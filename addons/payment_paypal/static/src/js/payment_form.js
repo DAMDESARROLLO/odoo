@@ -89,7 +89,18 @@ paymentForm.include({
             const paypalSDKURL = `https://www.paypal.com/sdk/js?client-id=${
                 client_id}&components=buttons&currency=${currency_code}&intent=capture`
             this.paypalData[paymentOptionId]['sdkURL'] = paypalSDKURL;
-            await loadJS(paypalSDKURL);
+            try {
+                await loadJS(paypalSDKURL);
+            } catch (error) {
+                return this._displayErrorDialog(
+                    _t("Payment processing failed"),
+                    currency_code == "CNY"
+                        ? _t("Please note that Chinese Renminbi (CNY) is supported as a payment" +
+                            " currency (buyer currency) or settlement currency (holding currency)" +
+                            " only for in-country PayPal accounts.")
+                        : error.message,
+                );
+            }
 
             // Create the two PayPal buttons. See https://developer.paypal.com/sdk/js/reference.
             const enabledButton = paypal.Buttons({
