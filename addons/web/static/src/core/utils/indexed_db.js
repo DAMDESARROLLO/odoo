@@ -72,6 +72,19 @@ export class IndexedDB {
     }
 
     /**
+     * Clean up expired entries in the database.
+     * 
+     * @returns Promise
+     */
+    async cleanUpExpiredEntries() {
+        return this.execute((db) => {
+            if (db) {
+                return this._cleanUpExpiredEntries(db);
+            }
+        });
+    }
+
+    /**
      * open the database and execute the callback with the db as parameter.
      *
      * @params {Function} callback
@@ -201,6 +214,56 @@ export class IndexedDB {
             // Force the changes to be committed to the database asap
             // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/commit
             transaction.commit();
+        });
+    }
+
+    async _cleanUpExpiredEntries(db) {
+        return new Promise((resolve, reject) => {
+            const objectStoreNames = [...db.objectStoreNames].filter(
+                (table) => table !== VERSION_TABLE
+            );
+            if (objectStoreNames.length === 0) {
+                return resolve();
+            }
+
+            // Relaxed durability improves the write performances
+            // https://nolanlawson.com/2021/08/22/speeding-up-indexeddb-reads-and-writes/
+            // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/durability
+            const transaction = db.transaction(objectStoreNames, "readwrite", { durability: "relaxed" });
+            const now = Date.now();
+            const proms = objectStoreNames.map(
+                (table) =>
+                    new Promise((resolveTable) => {
+                        const objectStore = transaction.objectStore(table);
+                        const request = objectStore.openCursor();
+
+                        request.onsuccess = (event) => {
+                            const cursor = event.target.result;
+                            if (cursor) {
+                                const entry = cursor.value;
+                                if (entry?.expiresAt && entry.expiresAt < now) {
+                                    cursor.delete();
+                                }
+                                cursor.continue();
+                            } else {
+                                resolveTable();
+                            }
+                        };
+
+                        request.onerror = () => {
+                            console.error(`IndexedDB delete error: ${request.error}`);
+                            resolveTable();
+                        }
+                    })
+            );
+
+            transaction.onerror = () => reject(transaction.error);
+            Promise.all(proms).then(() => {
+                // Force the changes to be committed to the database asap
+                // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/commit
+                transaction.commit();
+                resolve();
+            });
         });
     }
 

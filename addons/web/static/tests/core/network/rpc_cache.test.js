@@ -44,7 +44,8 @@ test("RamCache: ram is set with promises", async () => {
 
     // Only one record in cache
     expect(Object.keys(rpcCache.ramCache.ram.table).length).toBe(1);
-    let promInRamCache = rpcCache.ramCache.ram.table.key;
+    let entryInRamCache = rpcCache.ramCache.ram.table.key;
+    let promInRamCache = entryInRamCache?.data;
 
     // Note that proms, promisea and promiseb are the same promise.
     expect(await promiseState(promInRamCache)).toEqual({ status: "pending" });
@@ -55,7 +56,8 @@ test("RamCache: ram is set with promises", async () => {
     await microTick();
 
     // The cache is updated when the fetch is back
-    promInRamCache = rpcCache.ramCache.ram.table.key;
+    entryInRamCache = rpcCache.ramCache.ram.table.key;
+    promInRamCache = entryInRamCache?.data;
     expect(await promInRamCache).toEqual({ test: 123 });
     expect(await promFirst).toEqual({ test: 123 });
     expect(await promsSecond).toEqual({ test: 123 });
@@ -78,10 +80,10 @@ test("PersistentCache: can cache a simple call", async () => {
     // Both caches are correctly updated with the fetch values
     await microTick();
     await microTick();
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
         'encrypted data:{"test":123}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -111,10 +113,10 @@ test("PersistentCache: can cache a simple call", async () => {
     await microTick();
     await microTick();
     // Both caches are updated with the last value
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
         'encrypted data:{"test":456}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 456 },
     });
@@ -138,10 +140,10 @@ test("invalidate table", async () => {
     // Both caches are correctly updated with the fetch values
     await microTick();
     await microTick();
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
         'encrypted data:{"test":123}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -180,17 +182,17 @@ test("invalidate multiple tables", async () => {
     // Both caches are correctly updated with the fetch values
     await microTick();
     await microTick();
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
         'encrypted data:{"test":123}'
     );
-    expect(rpcCache.indexedDB.mockIndexedDB.table2.key.ciphertext).toBe(
+    expect(rpcCache.indexedDB.mockIndexedDB.table2.key.data.ciphertext).toBe(
         'encrypted data:{"test":456}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
-    expect(await promiseState(rpcCache.ramCache.ram.table2.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table2.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 456 },
     });
@@ -223,10 +225,10 @@ test("IndexedDB Crypt: can cache a simple call", async () => {
     // Both caches are correctly updated with the fetch values
     await microTick();
     await microTick();
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
         'encrypted data:{"test":123}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -264,7 +266,7 @@ test("update callback - Ram Value", async () => {
     expect(await rpcCache.read("table", "key", () => Promise.resolve({ test: 123 }))).toEqual({
         test: 123,
     });
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -295,7 +297,7 @@ test("update callback - Ram Value", async () => {
     def.resolve({ test: 456 });
     await microTick();
     expect.verifySteps(["Callback"]);
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 456 },
     });
@@ -318,10 +320,10 @@ test("update callback - Disk Value", async () => {
     // Both caches are correctly updated with the fetch values
     await microTick();
     await microTick();
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
-        `encrypted data:{"test":123}`
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
+        'encrypted data:{"test":123}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -358,10 +360,10 @@ test("update callback - Disk Value", async () => {
     await microTick();
     expect.verifySteps(["Callback"]);
     // Both caches are updated with the last value
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
-        `encrypted data:{"test":456}`
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
+        'encrypted data:{"test":456}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 456 },
     });
@@ -379,7 +381,7 @@ test("Ram value shouldn't change (update the rpc response)", async () => {
     expect(res).toEqual({
         test: 123,
     });
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -387,7 +389,7 @@ test("Ram value shouldn't change (update the rpc response)", async () => {
     expect(res).toEqual({ test: 123 });
     res.plop = true;
 
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -405,7 +407,7 @@ test("Ram value shouldn't change (update the Ram response)", async () => {
     expect(res).toEqual({
         test: 123,
     });
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -417,7 +419,7 @@ test("Ram value shouldn't change (update the Ram response)", async () => {
     expect(res).toEqual({ test: 123 });
     res.plop = true;
 
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -440,10 +442,10 @@ test("Ram value shouldn't change (update the IndexedDB response)", async () => {
     // Both caches are correctly updated with the fetch values
     await microTick();
     await microTick();
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
-        `encrypted data:{"test":123}`
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
+        'encrypted data:{"test":123}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -459,7 +461,7 @@ test("Ram value shouldn't change (update the IndexedDB response)", async () => {
     expect(res).toEqual({ test: 123 });
     res.plop = true;
 
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -478,7 +480,7 @@ test("Changing the result shouldn't force the call to callback with hasChanged (
     expect(res).toEqual({
         test: 123,
     });
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });
@@ -525,10 +527,10 @@ test("Changing the result shouldn't force the call to callback with hasChanged (
     // Both caches are correctly updated with the fetch values
     await microTick();
     await microTick();
-    expect(rpcCache.indexedDB.mockIndexedDB.table.key.ciphertext).toBe(
-        `encrypted data:{"test":123}`
+    expect(rpcCache.indexedDB.mockIndexedDB.table.key.data.ciphertext).toBe(
+        'encrypted data:{"test":123}'
     );
-    expect(await promiseState(rpcCache.ramCache.ram.table.key)).toEqual({
+    expect(await promiseState(rpcCache.ramCache.ram.table.key?.data)).toEqual({
         status: "fulfilled",
         value: { test: 123 },
     });

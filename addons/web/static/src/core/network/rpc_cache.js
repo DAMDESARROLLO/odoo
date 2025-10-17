@@ -83,6 +83,18 @@ class RamCache {
             this.ram = {};
         }
     }
+
+    cleanUpExpiredEntries() {
+        const now = Date.now();
+        for (const table in this.ram) {
+            for (const key of Object.keys(this.ram[table])) {
+                const entry = this.ram[table][key];
+                if (entry?.expiresAt && entry.expiresAt < now) {
+                    this.delete(table, key);
+                }
+            }
+        }
+    }
 }
 
 export class RPCCache {
@@ -91,6 +103,8 @@ export class RPCCache {
         this.indexedDB = new IndexedDB(name, version + CRYPTO_ALGO);
         this.ramCache = new RamCache();
         this.pendingRequests = {};
+
+        setInterval(() => this.cleanUpExpiredEntries(), 60 * 60 * 1000);
     }
 
     /**
@@ -98,37 +112,43 @@ export class RPCCache {
      * callback?: function;
      * type?: "ram" | "disk";
      * update?: "once" | "always";
+     * ttl?: Time-to-live in milliseconds;
      * }} RPCCacheSettings
      * @param {string} table
      * @param {string} key
      * @param {function} fallback
      * @param {RPCCacheSettings} settings
      */
-    read(table, key, fallback, { callback = () => {}, type = "ram", update = "once" } = {}) {
-        const ramValue = this.ramCache.read(table, key);
+    read(table, key, fallback, { callback = () => {}, type = "ram", update = "once", ttl } = {}) {
+        const ramEntry = this.ramCache.read(table, key);
         const requestKey = `${table}/${key}`;
         const hadPendingRequest = requestKey in this.pendingRequests;
         this.pendingRequests[requestKey] = this.pendingRequests[requestKey] || [];
         this.pendingRequests[requestKey].push(callback);
 
-        if (ramValue && (update !== "always" || hadPendingRequest)) {
+        const ramValue = ramEntry?.data;
+        const isExpired = ramEntry && ramEntry.expiresAt && Date.now() > ramEntry.expiresAt;
+        if (ramValue && !isExpired && (update !== "always" || hadPendingRequest)) {
             return ramValue.then((result) => deepCopy(result));
         }
 
         return new Promise((resolve, reject) => {
             const fromCache = new Deferred();
             let fromCacheValue;
-            const onFullfilled = (result) => {
+            const onFullfilled = async (result) => {
+                const expiresAt = ttl ? Date.now() + ttl : null;
                 resolve(deepCopy(result));
-                this.ramCache.write(table, key, Promise.resolve(result));
+                this.ramCache.write(table, key, { data: Promise.resolve(result), ...(expiresAt && { expiresAt }) });
                 const hasChanged =
                     (fromCacheValue && fromCacheValue !== JSON.stringify(result)) || false;
                 this.pendingRequests[requestKey]?.forEach((cb) => cb(deepCopy(result), hasChanged));
                 delete this.pendingRequests[requestKey];
                 if (type === "disk") {
-                    this.crypto.encrypt(result).then((encryptedResult) => {
-                        this.indexedDB.write(table, key, encryptedResult);
-                    });
+                    const diskEntry = {
+                        data: await this.crypto.encrypt(result),
+                        ...(expiresAt && { expiresAt })
+                    };
+                    this.indexedDB.write(table, key, diskEntry);
                 }
                 return result;
             };
@@ -145,18 +165,26 @@ export class RPCCache {
             const prom = fallback().then(onFullfilled, onRejected);
             if (ramValue) {
                 ramValue.then((value) => {
-                    resolve(deepCopy(value));
+                    if (!isExpired) {
+                        resolve(deepCopy(value));
+                    }
                     fromCacheValue = JSON.stringify(value);
                     fromCache.resolve();
                 });
             } else {
-                this.ramCache.write(table, key, prom);
+                const expiresAt = ttl ? Date.now() + ttl : null;
+                this.ramCache.write(table, key, { data: prom, ...(expiresAt && { expiresAt }) });
                 if (type === "disk") {
                     this.indexedDB.read(table, key).then(async (result) => {
                         if (result) {
+                            let encryptedData = result.data;
+                            const isExpired = result.expiresAt && Date.now() > result.expiresAt;
+                            if (isExpired) {
+                                return;
+                            }
                             let decrypted;
                             try {
-                                decrypted = await this.crypto.decrypt(result);
+                                decrypted = await this.crypto.decrypt(encryptedData);
                             } catch {
                                 fromCache.resolve();
                                 // Do nothing ! The cryptoKey is probably different.
@@ -164,7 +192,8 @@ export class RPCCache {
                                 return;
                             }
                             resolve(deepCopy(decrypted));
-                            this.ramCache.write(table, key, Promise.resolve(decrypted));
+                            const expiresAt = ttl ? Date.now() + ttl : null;
+                            this.ramCache.write(table, key, { data: Promise.resolve(decrypted), ...(expiresAt && { expiresAt }) });
                             fromCacheValue = JSON.stringify(decrypted);
                         }
                         fromCache.resolve();
@@ -173,6 +202,11 @@ export class RPCCache {
             }
         });
     }
+
+    cleanUpExpiredEntries() {
+        this.ramCache.cleanUpExpiredEntries();
+        this.indexedDB.cleanUpExpiredEntries();
+    } 
 
     invalidate(tables) {
         this.indexedDB.invalidate(tables);
