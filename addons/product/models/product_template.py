@@ -936,18 +936,19 @@ class ProductTemplate(models.Model):
         the value is an array with the other ptav that they exclude (empty if no exclusion).
         """
         self.ensure_one()
+        ProductTemplateAttributeValue = self.env['product.template.attribute.value']
         product_template_attribute_values = self.valid_product_template_attribute_line_ids.product_template_value_ids
-        return {
-            ptav.id: [
-                value.id
-                for filter_line in ptav.exclude_for.filtered(
-                    lambda filter_line: filter_line.product_tmpl_id == self
-                ) for value in filter_line.value_ids if value.ptav_active
-            ]
-            for ptav in product_template_attribute_values if (
-                ptav.ptav_active or combination_ids and ptav.id in combination_ids
-            )
-        }
+        if combination_ids:
+            ptavs = ProductTemplateAttributeValue.sudo().search([["id", "in", product_template_attribute_values.ids], "|", ["id", "in", combination_ids], ["ptav_active", "=", True]])
+        else:
+            ptavs = ProductTemplateAttributeValue.sudo().search([["id", "in", product_template_attribute_values.ids], ["ptav_active", "=", True]])
+
+        exclusion_dict = dict()
+        product_template_id = self.id
+        for ptav in ptavs:
+            filter_line = self.env['product.template.attribute.exclusion'].sudo().search([["id", "in", ptav.exclude_for.ids], ["product_tmpl_id", "=", product_template_id]])
+            exclusion_dict[ptav.id] = ProductTemplateAttributeValue.sudo().search([["id", "in", filter_line.value_ids.ids], ["ptav_active", "=", True]]).ids
+        return exclusion_dict
 
     def _get_parent_attribute_exclusions(self, parent_combination):
         """Get exclusions coming from the parent combination.

@@ -208,18 +208,10 @@ class ProductTemplateAttributeLine(models.Model):
         for ptal in self:
             ptav_to_activate = ProductTemplateAttributeValue
             remaining_pav = ptal.value_ids
-            for ptav in ptal.product_template_value_ids:
-                if ptav.product_attribute_value_id not in remaining_pav:
-                    # Remove values that existed but don't exist anymore, but
-                    # ignore those that are already archived because if they are
-                    # archived it means they could not be deleted previously.
-                    if ptav.ptav_active:
-                        ptav_to_unlink += ptav
-                else:
-                    # Activate corresponding values that are currently archived.
-                    remaining_pav -= ptav.product_attribute_value_id
-                    if not ptav.ptav_active:
-                        ptav_to_activate += ptav
+            ptav_ids = ptal.product_template_value_ids.ids
+            ptav_to_unlink += ProductTemplateAttributeValue.sudo().search([["id", "in", ptav_ids], ["product_attribute_value_id", "not in", remaining_pav.ids]])
+            ptav_to_activate += ProductTemplateAttributeValue.sudo().search([["id", "in", ptav_ids], ["ptav_active", "=", False], ["product_attribute_value_id", "in", remaining_pav.ids]])
+            remaining_pav -= ptal.product_template_value_ids.product_attribute_value_id
 
             for pav in remaining_pav:
                 # The previous loop searched for archived values that belonged to
