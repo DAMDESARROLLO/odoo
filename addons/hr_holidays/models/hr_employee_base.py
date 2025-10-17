@@ -87,6 +87,10 @@ class HrEmployeeBase(models.AbstractModel):
         return self.env.user.employee_id
 
     def _get_consumed_leaves(self, leave_types, target_date=False, ignore_future=False):
+        """
+        :context no_future_leaves: when setting this entry to True in the context, this method will only return the first dict with
+        the entries 'leaves_taken' and 'virtual_leaves_taken' (created to avoid potential recursion with inconsistent values).
+        """
         employees = self or self._get_contextual_employee()
         leaves_domain = [
             ('holiday_status_id', 'in', leave_types.ids),
@@ -165,7 +169,7 @@ class HrEmployeeBase(models.AbstractModel):
         for allocation in allocations:
             allocation_data = allocations_leaves_consumed[allocation.employee_id][allocation.holiday_status_id][allocation]
             future_leaves = 0
-            if allocation.allocation_type == 'accrual':
+            if allocation.allocation_type == 'accrual' and not self.env.context.get('no_future_leaves'):
                 future_leaves = allocation._get_future_leaves_on(target_date)
             max_leaves = allocation.number_of_hours_display\
                 if allocation.holiday_status_id.request_unit in ['hour']\
@@ -262,6 +266,17 @@ class HrEmployeeBase(models.AbstractModel):
                         leave_type_data[False]['remaining_leaves'] = 0
                         if leave.state == 'validate':
                             leave_type_data[False]['leaves_taken'] += allocated_time
+
+        if self.env.context.get('no_future_leaves'):
+            for employee in allocations_leaves_consumed:
+                for leave_type in allocations_leaves_consumed[employee]:
+                    for allocation in allocations_leaves_consumed[employee][leave_type]:
+                        allocation_data = allocations_leaves_consumed[employee][leave_type][allocation]
+                        allocation_data.pop('max_leaves')
+                        allocation_data.pop('accrual_bonus')
+                        allocation_data.pop('virtual_remaining_leaves')
+                        allocation_data.pop('remaining_leaves')
+            return allocations_leaves_consumed
 
         for employee in to_recheck_leaves_per_leave_type:
             for leave_type in to_recheck_leaves_per_leave_type[employee]:
