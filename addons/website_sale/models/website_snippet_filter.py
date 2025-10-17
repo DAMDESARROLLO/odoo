@@ -1,6 +1,5 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from collections import Counter
 from functools import partial
 
 from odoo import _, api, fields, models
@@ -196,20 +195,24 @@ class WebsiteSnippetFilter(models.Model):
             ('company_id', '=', website.company_id.id),
             ('state', '=', 'sale'),
         ], limit=8, order='date_order DESC')
+        delivery_carriers = self.env['delivery.carrier'].sudo().search([])
         if sale_orders:
             if self.env.context.get('hide_variants'):
-                sold_products = Counter(
+                sold_products = [
                     sol.product_id.product_tmpl_id.product_variant_id
                     for sol in sale_orders.order_line
-                )
+                ]
             else:
-                sold_products = Counter(sol.product_id for sol in sale_orders.order_line)
+                sold_products = [sol.product_id for sol in sale_orders.order_line]
             if sold_products:
-                domain = Domain(domain) & Domain('id', 'in', [p.id for p, _ in sold_products.most_common(limit)])
+                domain = Domain(domain) & Domain('id', 'in', [p.id for p in sold_products])
+                if delivery_carriers:
+                    delivery_products = [carrier.product_id for carrier in delivery_carriers]
+                    domain = domain & Domain('id', 'not in', [p.id for p in delivery_products])
                 products = self.env['product.product'].with_context(
                     display_default_code=False,
                 ).search(domain, limit=limit)
-                products = products.sorted(key=sold_products.get, reverse=True)
+                products = products.sorted(key=sold_products.index)
         return products
 
     def _get_products_latest_viewed(self, website, limit, domain, **kwargs):
