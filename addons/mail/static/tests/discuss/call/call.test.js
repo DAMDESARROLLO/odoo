@@ -859,3 +859,21 @@ test("should not show context menu on participant card when not in a call", asyn
     );
     await contains(".o-discuss-CallContextMenu");
 });
+
+test("discuss sidebar call participant shows appropriate status icon", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    await start();
+    await openDiscuss(channelId);
+    await click("[title='Channel Actions']");
+    await click(".o-dropdown-item:contains('Start Call')");
+    await contains(".o-discuss-Call");
+    await click(".o-discuss-CallActionList button[title='Mute']");
+    await contains(".o-mail-DiscussSidebarCallParticipants-participant .fa-microphone-slash");
+    await click(".o-discuss-CallActionList button[title='Voice Settings']");
+    await click(".o-discuss-QuickVoiceSettings button", { text: "Deafen" });
+    await contains(".o-mail-DiscussSidebarCallParticipants-participant .fa-microphone-slash", {
+        count: 0,
+    });
+    await contains(".o-mail-DiscussSidebarCallParticipants-participant .fa-deaf", { count: 1 });
+});
