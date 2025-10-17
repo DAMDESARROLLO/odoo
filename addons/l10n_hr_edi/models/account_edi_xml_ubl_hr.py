@@ -40,7 +40,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
             # HR-BR-37: Invoice must contain HR-BT-4: Operator code in accordance with the Fiscalization Act.
             # HR-BR-9: Invoice must contain HR-BT-5: Operator OIB in accordance with the Fiscalization Act.
             vals['vals']['accounting_supplier_party_vals'].update({
-                'operator_oib': invoice.l10n_hr_operator_oib,
+                'operator_oib': invoice.l10n_hr_operator_oib[2:],
                 'operator_name': invoice.l10n_hr_operator_name,
             })
         return vals
@@ -66,7 +66,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
         #   Instead of determining what the elements should be from the invoice details, here we directly use
         #   the data of the VAT expence category defined on the tax by the user
-        hr_category = tax.l10n_hr_vat_expence_category_id
+        hr_category = tax.l10n_hr_tax_category_id
         if hr_category:
             return {
                 'tax_category_code': hr_category.code_untdid,
@@ -133,7 +133,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         document_node['cac:AccountingSupplierParty'].update({
             'cac:SellerContact': {
                 'cbc:ID': {
-                    '_text': invoice.l10n_hr_operator_oib
+                    '_text': invoice.l10n_hr_operator_oib[2:]
                 },
                 'cbc:Name': {
                     '_text': invoice.l10n_hr_operator_name
@@ -155,7 +155,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
         #   Instead of determining what the elements should be from the invoice details, here we directly use
         #   the data of the VAT expence category defined on the tax by the user
-        hr_category = tax.l10n_hr_vat_expence_category_id if tax else None
+        hr_category = tax.l10n_hr_tax_category_id if tax else None
         if hr_category:
             return hr_category.code_untdid
         else:
@@ -164,7 +164,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
     def _get_tax_exemption_reason(self, customer, supplier, tax):
         # HR-BR-11: Each document-level expense (BG-21) that is not subject to VAT or is exempt from VAT must have
         # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
-        hr_category = tax.l10n_hr_vat_expence_category_id if tax else None
+        hr_category = tax.l10n_hr_tax_category_id if tax else None
         if hr_category:
             return {
                 'tax_exemption_reason': hr_category.description,

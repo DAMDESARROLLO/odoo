@@ -131,10 +131,10 @@ class AccountMoveSend(models.AbstractModel):
                     invoice.l10n_hr_mer_document_status = '45'
                     invoice_data['error'] = f"HTTP error: status code {response.status_code}"
                 else:
-                    if response.json().get('File'): # This appears to be the "error" format
+                    if not isinstance(response.json(), list) and response.json().get('File'): # This appears to be the "error" format
                         print("--- DEBUG: _call_web_service() - error sending:", response.json().get('File'), "---")
                         invoice.l10n_hr_mer_document_status = '45'
-                        invoice_data['error'] = response.json().get('File')
+                        invoice_data['error'] = response.json().get('File')['Messages']
                     else:
                         print("--- DEBUG: _call_web_service() - response:", response.json(), "---")
                         invoice.l10n_hr_mer_document_id = response.json()['ElectronicId']

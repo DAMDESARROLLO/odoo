@@ -11,14 +11,18 @@
                            invisible="country_code != 'HR' or move_type not in ('out_invoice', 'out_refund')"
                            readonly="state in ['cancel', 'posted']"
                     />
-                    <field name="l10n_hr_operator_oib"
+                    <field name="l10n_hr_invoice_time"
+                           invisible="country_code != 'HR' or move_type not in ('out_invoice', 'out_refund')"
+                           readonly="state in ['cancel', 'posted']"
+                    />
+                    <!--field name="l10n_hr_operator_oib"
                            invisible="country_code != 'HR' or move_type not in ('out_invoice', 'out_refund')"
                            readonly="state in ['cancel', 'posted']"
                     />
                     <field name="l10n_hr_operator_name"
                            invisible="country_code != 'HR' or move_type not in ('out_invoice', 'out_refund')"
                            readonly="state in ['cancel', 'posted']"
-                    />                    
+                    /-->                    
                 </xpath>
             </field>
         </record>

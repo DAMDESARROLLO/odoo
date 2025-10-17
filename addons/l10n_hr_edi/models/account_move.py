@@ -23,9 +23,29 @@ class AccountMove(models.Model):
         string="Business process type",
         default='P99'
     )
-    l10n_hr_operator_oib = fields.Char("Operator OIB", default=False, store=True, compute='_compute_l10n_hr_operator_details')
-    l10n_hr_operator_name = fields.Char("Operator Label", default=False, store=True, compute='_compute_l10n_hr_operator_details')
-    
+    l10n_hr_invoice_time = fields.Datetime(string="Time of invoicing", copy=False)
+    l10n_hr_fiscal_user_id = fields.Many2one(
+        comodel_name="res.partner",
+        string="Fiscal User",
+        domain=lambda self: self._get_l10n_hr_fiskal_user_id_domain(),
+        store=True,
+        compute='_compute_l10n_hr_fiscal_user_id',
+    )
+    l10n_hr_operator_oib = fields.Char(
+        related='l10n_hr_fiscal_user_id.vat',
+        string="Operator OIB",
+        depends=['l10n_hr_fiscal_user_id'],
+        required=True,
+    )
+    l10n_hr_operator_name = fields.Char(
+        related='l10n_hr_fiscal_user_id.name',
+        string="Operator Label",
+        depends=['l10n_hr_fiscal_user_id'],
+        required=True,
+    )
+    #l10n_hr_operator_oib = fields.Char("Operator OIB", default=False, store=True, compute='_compute_l10n_hr_operator_details')
+    #l10n_hr_operator_name = fields.Char("Operator Label", default=False, store=True, compute='_compute_l10n_hr_operator_details')
+
     l10n_hr_mer_document_id = fields.Char(string='MojEracun document ElectronicId', copy=False)
     l10n_hr_mer_document_status = fields.Selection(
         selection=[
@@ -54,12 +74,23 @@ class AccountMove(models.Model):
         copy=False,
     )
 
-    @api.depends("company_id")
+    def _get_l10n_hr_fiskal_user_id_domain(self):
+        internal_users = self.env.ref('base.group_user')
+        domain = [('user_ids', 'in', internal_users.users.ids)]
+        return domain
+
+    """@api.depends("company_id")
     def _compute_l10n_hr_operator_details(self):
         for move in self:
             if move.company_id.country_id.code == 'HR' and not move.l10n_hr_operator_name and not move.l10n_hr_operator_oib:
                 move.l10n_hr_operator_oib = move.company_id.vat[2:]
-                move.l10n_hr_operator_name = move.company_id.name
+                move.l10n_hr_operator_name = move.company_id.name"""
+
+    @api.depends("company_id")
+    def _compute_l10n_hr_fiscal_user_id(self):
+        for move in self:
+            if move.company_id.country_id.code == 'HR' and not move.l10n_hr_fiscal_user_id:
+                move.l10n_hr_fiscal_user_id = move.company_id.partner_id
 
     @api.model
     def _get_ubl_cii_builder_from_xml_tree(self, tree):
@@ -70,3 +101,13 @@ class AccountMove(models.Model):
                 return self.env['account.edi.xml.ubl_hr']
         else:
             return builder
+
+    @api.onchange('payment_state')
+    def _onchange_l10n_hr_edi_report_paid_to_mer(self):
+        for move in self:
+            if move.payment_state in ['paid', 'partial'] and move.l10n_hr_mer_document_id:
+                move.l10n_hr_business_document_status = '2' if move.payment_state == 'paid' else '3'
+                move.company_id.l10n_hr_mojeracun_user._mer_api_update_document_process_status(
+                    move.l10n_hr_mer_document_id,
+                    2 if move.payment_state == 'paid' else 3,
+                )
