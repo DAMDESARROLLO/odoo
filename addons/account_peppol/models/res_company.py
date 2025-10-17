@@ -81,6 +81,10 @@ class ResCompany(models.Model):
         compute='_compute_peppol_purchase_journal_id', store=True, readonly=False,
         inverse='_inverse_peppol_purchase_journal_id',
     )
+    is_peppol_recovery_require = fields.Boolean(
+        string="Peppol recovery",
+        compute='_compute_is_peppol_recovery_require'
+    )
 
     # -------------------------------------------------------------------------
     # HELPER METHODS
@@ -190,6 +194,19 @@ class ResCompany(models.Model):
                     company.account_peppol_phone_number = company.phone
                 except ValidationError:
                     continue
+
+    @api.depends('account_peppol_proxy_state', 'peppol_eas', 'peppol_endpoint')
+    def _compute_is_peppol_recovery_require(self):
+        for company in self:
+            edi_identification = f"{company.peppol_eas}:{company.peppol_endpoint}".lower()
+            if (
+                not company.account_peppol_migration_key
+                and (participant_info := company.partner_id._get_participant_info(edi_identification)) is not None
+                and company.partner_id._check_peppol_participant_exists(participant_info, edi_identification, check_company=True)
+            ):
+                company.is_peppol_recovery_require = True
+            else:
+                company.is_peppol_recovery_require = False
 
     # -------------------------------------------------------------------------
     # LOW-LEVEL METHODS

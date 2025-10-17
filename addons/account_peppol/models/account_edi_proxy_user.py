@@ -349,9 +349,6 @@ class AccountEdiProxyClientUser(models.Model):
             raise UserError(
                 _('Cannot register a user with a %s application', peppol_state_translated))
 
-        edi_identification = self._get_proxy_identification(company, 'peppol')
-        self._check_company_on_peppol(company, edi_identification)
-
         self._call_peppol_proxy(
             endpoint='/api/peppol/1/register_sender_as_receiver',
             params={

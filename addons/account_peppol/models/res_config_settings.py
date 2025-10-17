@@ -23,6 +23,7 @@ class ResConfigSettings(models.TransientModel):
     account_peppol_phone_number = fields.Char(related='company_id.account_peppol_phone_number', readonly=False)
     account_peppol_proxy_state = fields.Selection(related='company_id.account_peppol_proxy_state', readonly=False)
     account_peppol_purchase_journal_id = fields.Many2one(related='company_id.peppol_purchase_journal_id', readonly=False)
+    is_peppol_recovery_require = fields.Boolean(related='company_id.is_peppol_recovery_require')
 
     # -------------------------------------------------------------------------
     # COMPUTE METHODS
@@ -93,6 +94,16 @@ class ResConfigSettings(models.TransientModel):
                     'next': {'type': 'ir.actions.act_window_close'},
                 }
             }
+        return True
+
+    @handle_demo
+    def button_peppol_register_recovery(self):
+        self.ensure_one()
+        result = self.account_peppol_edi_user._call_peppol_proxy(
+            endpoint='/api/peppol/1/send_user_transfer_email',
+        )
+        if 'error' in result:
+            raise UserError(_("Failed to send transfer email: %s") % result['error']['message'])
         return True
 
     def button_migrate_peppol_registration(self):

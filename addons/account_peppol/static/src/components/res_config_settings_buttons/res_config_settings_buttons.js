@@ -33,6 +33,10 @@ class PeppolSettingsButtons extends Component {
         return this.props.record.data.account_peppol_proxy_state;
     }
 
+    get isRecoveryNeeded() {
+        return this.props.record.data.is_peppol_recovery_require
+    }
+
     get migrationPrepared() {
         return this.props.record.data.account_peppol_proxy_state === "receiver" && Boolean(this.props.record.data.account_peppol_migration_key);
     }
@@ -127,7 +131,17 @@ class PeppolSettingsButtons extends Component {
     }
 
     async createReceiver() {
-        await this._callConfigMethod("button_peppol_smp_registration");
+        if (this.isRecoveryNeeded && ['smp_registration', 'receiver'].includes(this.proxyState)) {
+            await this._callConfigMethod("button_peppol_register_recovery")
+            this.dialogService.add(ConfirmationDialog, {
+                body: markup(
+                    `<div class="fw-bold">${escape(_t("We have sent an email to the owner of the reception database."))}<br>${escape(_t("Once the owner accepts the transfer you will be granted invoice reception capabilities on this database."))}</div>`
+                ),
+            })
+        }
+        else {
+            await this._callConfigMethod("button_peppol_smp_registration");
+        }
     }
 }
 
