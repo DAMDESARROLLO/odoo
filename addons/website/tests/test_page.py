@@ -2,6 +2,7 @@
 
 from lxml import html
 from unittest.mock import patch
+import json
 
 from odoo.addons.website.controllers.main import Website
 from odoo.addons.website.tools import MockRequest
@@ -581,3 +582,32 @@ class TestNewPage(common.TransactionCase):
         pages = self.env['website.page'].search([('url', '=', '/snippets')])
         self.assertEqual(len(pages), 1, "Exactly one page should be at /snippets.")
         self.assertNotEqual(pages.key, "website.snippets", "Page's key cannot be website.snippets.")
+
+    def test_pagenew_handles_menu_urls_leading_slash(self):
+        website = self.env.ref("website.default_website")
+        Menu = self.env["website.menu"]
+        controller = Website()
+
+        # Create menus with and without leading slash
+        menu1 = Menu.create({
+            "name": "Test Menu 1",
+            "url": "/foo bar",
+            "website_id": website.id,
+        })
+        menu2 = Menu.create({
+            "name": "Test Menu 2",
+            "url": "bar baz",
+            "website_id": website.id,
+        })
+        with MockRequest(self.env, website=website):
+            # Menu with leading slash
+            page1_raw = controller.pagenew(path="/foo bar")
+            page1 = json.loads(page1_raw.data)
+            self.assertNotEqual(len(menu1.page_id.ids), 0, "Menu should be linked to a page")
+            self.assertEqual(page1["url"], "/foo-bar")
+
+            # Menu without leading slash
+            page2_raw = controller.pagenew(path="bar baz")
+            page2 = json.loads(page2_raw.data)
+            self.assertNotEqual(len(menu2.page_id.ids), 0, "Menu should be linked to a page")
+            self.assertEqual(page2["url"], "/bar-baz")
