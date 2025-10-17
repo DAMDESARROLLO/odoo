@@ -54,6 +54,7 @@ export class CalendarCommonRenderer extends Component {
     static headerTemplate = "web.CalendarCommonRendererHeader";
     static props = {
         model: Object,
+        initialDate: Object,
         isWeekendVisible: { type: Boolean, optional: true },
         createRecord: Function,
         editRecord: Function,
@@ -62,6 +63,7 @@ export class CalendarCommonRenderer extends Component {
         callbackRecorder: Object,
         onSquareSelection: Function,
         cleanSquareSelection: Function,
+        longPressDelay: Number,
     };
 
     setup() {
@@ -99,11 +101,9 @@ export class CalendarCommonRenderer extends Component {
             dayHeaderFormat: this.env.isSmall
                 ? SHORT_SCALE_TO_HEADER_FORMAT[this.props.model.scale]
                 : SCALE_TO_HEADER_FORMAT[this.props.model.scale],
-            // we must handle clicks differently in multicreate mode:
-            // fc is blocked by safePrevent in onPointerDown (draggable_hook_builder.js)
-            dateClick: this.props.model.hasMultiCreate ? () => {} : this.onDateClick,
+            dateClick: this.handleDateClick,
             dayCellClassNames: this.getDayCellClassNames,
-            initialDate: this.props.model.date.toISO(),
+            initialDate: this.props.initialDate.toISO(),
             initialView: SCALE_TO_FC_VIEW[this.props.model.scale],
             direction: localization.direction,
             droppable: true,
@@ -126,7 +126,7 @@ export class CalendarCommonRenderer extends Component {
             headerToolbar: false,
             height: "100%",
             locale: luxon.Settings.defaultLocale,
-            longPressDelay: 500,
+            longPressDelay: this.props.longPressDelay,
             navLinks: false,
             nowIndicator: true,
             nowIndicatorContent: {
@@ -163,6 +163,15 @@ export class CalendarCommonRenderer extends Component {
         return {
             weekNumbersWithinDays: !this.env.isSmall,
         };
+    }
+
+    handleDateClick(info) {
+        if (this.props.model.hasMultiCreate || !info.jsEvent) {
+            // we must handle clicks differently in multicreate mode and when the event is triggered without an actual jsEvent:
+            // fc is blocked by safePrevent in onPointerDown (draggable_hook_builder.js)
+            return;
+        }
+        this.onDateClick(info);
     }
 
     viewDidMount({ el, view }) {

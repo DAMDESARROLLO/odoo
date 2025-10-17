@@ -15,9 +15,11 @@ export class CalendarYearRenderer extends Component {
     static template = "web.CalendarYearRenderer";
     static props = {
         model: Object,
+        initialDate: Object,
         createRecord: Function,
         editRecord: Function,
         deleteRecord: Function,
+        longPressDelay: Number,
         isWeekendVisible: { type: Boolean, optional: true },
     };
 
@@ -41,9 +43,9 @@ export class CalendarYearRenderer extends Component {
     get options() {
         return {
             dayHeaderFormat: "EEEEE",
-            dateClick: this.onDateClick,
+            dateClick: this.handleDateClick,
             dayCellClassNames: this.getDayCellClassNames,
-            initialDate: this.props.model.date.toISO(),
+            initialDate: this.props.initialDate.toISO(),
             initialView: "dayGridMonth",
             direction: localization.direction,
             droppable: true,
@@ -57,7 +59,7 @@ export class CalendarYearRenderer extends Component {
             headerToolbar: { start: false, center: "title", end: false },
             height: "auto",
             locale: luxon.Settings.defaultLocale,
-            longPressDelay: 500,
+            longPressDelay: this.props.longPressDelay,
             navLinks: false,
             nowIndicator: true,
             select: this.onSelect,
@@ -85,6 +87,13 @@ export class CalendarYearRenderer extends Component {
         };
     }
 
+    handleDateClick(info) {
+        if (!info.jsEvent) {
+            return;
+        }
+        this.onDateClick(info);
+    }
+
     viewDidMount({ el, view }) {
         const showWeek = view.calendar.currentData.options.weekNumbers;
         const weekText = view.calendar.currentData.options.weekText;
@@ -104,7 +113,7 @@ export class CalendarYearRenderer extends Component {
         };
     }
     getDateWithMonth(month) {
-        return this.props.model.date.set({ month: this.months.indexOf(month) + 1 }).toISO();
+        return this.props.initialDate.set({ month: this.months.indexOf(month) + 1 }).toISO();
     }
     getOptionsForMonth(month) {
         return {
