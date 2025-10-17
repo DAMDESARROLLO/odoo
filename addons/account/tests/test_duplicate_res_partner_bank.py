@@ -50,4 +50,14 @@ class TestDuplicatePartnerBank(SavepointCaseWithUserDemo):
         with Form(partner) as partner_form:
             partner_form.bank_ids.remove(0)
 
+<<<<<<< 5f3118bf309edfc6936e7980eacd87e0ba9cddcf
         self.assertEqual(len(partner.bank_ids), 0)
+||||||| 7c513de528c9f9fdbfc8c5fa8496c94c2c7e96a0
+        self.assertEqual(len(self.partner_a.bank_ids), 0)
+=======
+        self.assertEqual(len(self.partner_a.bank_ids), 0)
+
+    def test_duplicate_acc_number_inactive_bank_account(self):
+        self.partner_bank_b.active = False
+        self.assertFalse(self.partner_bank_a.duplicate_bank_partner_ids)
+>>>>>>> 9e5756a77e979b8fef5b2e12529ac5073757f81f
