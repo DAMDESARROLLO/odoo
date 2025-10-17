@@ -241,6 +241,7 @@ class TestLivechatBasicFlowHttpCase(HttpCaseWithUserDemo, TestLivechatCommon):
                         "fetched_message_id": False,
                         "id": operator_member.id,
                         "livechat_member_type": "agent",
+                        "channel_role": False,
                         "last_seen_dt": False,
                         "partner_id": self.operator.partner_id.id,
                         "seen_message_id": False,
@@ -251,6 +252,7 @@ class TestLivechatBasicFlowHttpCase(HttpCaseWithUserDemo, TestLivechatCommon):
                         "fetched_message_id": False,
                         "id": guest_member.id,
                         "livechat_member_type": "visitor",
+                        "channel_role": False,
                         "last_seen_dt": False,
                         "guest_id": guest.id,
                         "seen_message_id": False,
@@ -354,6 +356,7 @@ class TestLivechatBasicFlowHttpCase(HttpCaseWithUserDemo, TestLivechatCommon):
             [
                 {
                     "channel_id": {"id": channel.id, "model": "discuss.channel"},
+                    "channel_role": False,
                     "create_date": fields.Datetime.to_string(guest_member.create_date),
                     "custom_channel_name": False,
                     "custom_notifications": False,

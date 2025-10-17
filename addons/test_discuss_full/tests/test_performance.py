@@ -79,9 +79,10 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #           - search ir_attachment (_compute_avatar_128)
     #           - count discuss_channel_member (member_count)
     #           - _compute_message_needaction
+    #           - _compute_is_channel_owner_admin
     #           - search discuss_channel_res_groups_rel (group_ids)
     #           - fetch res_groups (group_public_id)
-    _query_count_init_messaging = 35
+    _query_count_init_messaging = 36
     # Queries for _query_count_discuss_channels (in order):
     #   1: insert res_device_log
     #   3: _search_is_member (for current user, first occurence _get_channels_as_member)
@@ -127,6 +128,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - search discuss_channel_res_groups_rel (group_ids)
     #       - fetch im_livechat_channel_member_history (requested_by_operator)
     #       - fetch res_groups (group_ids)
+    #       - _compute_is_channel_owner_admin
     #       - _compute_message_unread
     #       - fetch im_livechat_channel
     #       2: fetch livechat_expertise_ids
@@ -154,7 +156,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - fetch discuss_call_history
     #       - search mail_tracking_value
     #       - _compute_rating_stats
-    _query_count_discuss_channels = 64
+    _query_count_discuss_channels = 65
 
     def setUp(self):
         super().setUp()
@@ -948,6 +950,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": False,
                 "id": member_0.id,
+                "channel_role": False,
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 1,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -967,6 +970,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": last_message.id,
                 "id": member_0.id,
+                "channel_role": "owner",
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -986,6 +990,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": last_message.id,
                 "id": member_0.id,
+                "channel_role": "owner",
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1005,6 +1010,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": last_message_of_partner_0.id,
                 "id": member_0.id,
+                "channel_role": "owner",
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1030,6 +1036,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": last_message.id,
                 "id": member_0.id,
+                "channel_role": "owner",
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1049,6 +1056,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": False,
                 "id": member_0.id,
+                "channel_role": "owner",
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1068,6 +1076,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "fetched_message_id": False,
                 "id": member_12.id,
                 "partner_id": self.users[12].partner_id.id,
+                "channel_role": False,
                 "seen_message_id": False,
                 "channel_id": {"id": channel.id, "model": "discuss.channel"},
             }
@@ -1078,6 +1087,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": False,
                 "id": member_0.id,
+                "channel_role": False,
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1097,6 +1107,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "fetched_message_id": False,
                 "id": member_14.id,
                 "partner_id": self.users[14].partner_id.id,
+                "channel_role": False,
                 "seen_message_id": False,
                 "channel_id": {"id": channel.id, "model": "discuss.channel"},
             }
@@ -1107,6 +1118,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": False,
                 "id": member_0.id,
+                "channel_role": False,
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1126,6 +1138,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "fetched_message_id": False,
                 "id": member_15.id,
                 "partner_id": self.users[15].partner_id.id,
+                "channel_role": False,
                 "seen_message_id": False,
                 "channel_id": {"id": channel.id, "model": "discuss.channel"},
             }
@@ -1136,6 +1149,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": False,
                 "id": member_0.id,
+                "channel_role": False,
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1155,6 +1169,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "fetched_message_id": False,
                 "id": member_2.id,
                 "partner_id": self.users[2].partner_id.id,
+                "channel_role": False,
                 "seen_message_id": False,
                 "channel_id": {"id": channel.id, "model": "discuss.channel"},
             }
@@ -1165,6 +1180,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "custom_notifications": False,
                 "fetched_message_id": False,
                 "id": member_0.id,
+                "channel_role": False,
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1184,6 +1200,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "fetched_message_id": False,
                 "id": member_3.id,
                 "partner_id": self.users[3].partner_id.id,
+                "channel_role": False,
                 "seen_message_id": False,
                 "channel_id": {"id": channel.id, "model": "discuss.channel"},
             }
@@ -1195,6 +1212,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "fetched_message_id": False,
                 "id": member_0.id,
                 "livechat_member_type": "agent",
+                "channel_role": False,
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 0,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1215,6 +1233,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": member_1.id,
                 "livechat_member_type": "visitor",
                 "partner_id": self.users[1].partner_id.id,
+                "channel_role": False,
                 "seen_message_id": last_message.id,
                 "channel_id": {"id": channel.id, "model": "discuss.channel"},
             }
@@ -1226,6 +1245,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "fetched_message_id": False,
                 "id": member_0.id,
                 "livechat_member_type": "agent",
+                "channel_role": False,
                 "last_interest_dt": member_0_last_interest_dt,
                 "message_unread_counter": 1,
                 "message_unread_counter_bus_id": bus_last_id,
@@ -1246,6 +1266,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": member_g.id,
                 "livechat_member_type": "visitor",
                 "guest_id": guest.id,
+                "channel_role": False,
                 "seen_message_id": last_message.id,
                 "channel_id": {"id": channel.id, "model": "discuss.channel"},
             }
