@@ -761,7 +761,7 @@ class TestUi(TestPointOfSaleHttpCommon):
             'name': 'Bank',
             'receivable_account_id': self.env.company.account_default_pos_receivable_account_id.id,
             'is_cash_count': False,
-            'split_transactions': False,
+            'splitest_cash_in_outt_transactions': False,
             'company_id': self.env.company.id,
         })
         self.main_pos_config.write({'payment_method_ids': [(6, 0, bank_pm.ids)], 'ship_later': True})
@@ -1059,7 +1059,7 @@ class TestUi(TestPointOfSaleHttpCommon):
             'pricelist_id': special_pricelist.id,
             'base': 'pricelist',
             'base_pricelist_id': base_pricelist.id,
-            'compute_price': 'percentage',
+            'comptest_cash_in_outute_price': 'percentage',
             'applied_on': '3_global',
             'percent_price': 10,
         })
