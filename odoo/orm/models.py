@@ -4239,7 +4239,7 @@ class BaseModel(metaclass=MetaModel):
             if other_fields:
                 # discard default values from context for other fields
                 others = records.with_context(clean_context(self.env.context))
-                for field in sorted(other_fields, key=attrgetter('_sequence')):
+                for field in dict.fromkeys(self._fields.values()).keys() & other_fields:  # Force ordering
                     field.create([
                         (other, data['stored'][field.name])
                         for other, data in zip(others, data_list)
