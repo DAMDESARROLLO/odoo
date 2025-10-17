@@ -13,6 +13,7 @@ import {
     patchPrism,
 } from "../_helpers/syntax_highlighting";
 import { MAIN_EMBEDDINGS } from "@html_editor/others/embedded_components/embedding_sets";
+import { wrapInPlaceholders } from "../_helpers/selection_placeholder";
 
 describe("Selection collapsed", () => {
     describe("Basic", () => {
@@ -137,15 +138,20 @@ describe("Selection collapsed", () => {
                 // highlighted and the focus is in the textarea.
                 await animationFrame();
             };
+            const wrappedHighlightedPre = (params) =>
+                wrapInPlaceholders(highlightedPre(params), {
+                    trailParams: { margins: { top: -9, bottom: 8 } },
+                });
+
             beforeEach(patchPrism);
 
             test("should insert a line break within the pre", async () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abcd</pre>",
-                    contentBeforeEdit: highlightedPre({ value: "abcd" }),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "abcd" }),
                     stepFunction: testEnterInCodeBlock(2), // "ab[]cd"
-                    contentAfterEdit: highlightedPre({
+                    contentAfterEdit: wrappedHighlightedPre({
                         value: "ab\ncd",
                         textareaRange: 3, // "ab\n[]cd"
                     }),
@@ -157,9 +163,9 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abc</pre>",
-                    contentBeforeEdit: highlightedPre({ value: "abc" }),
+                    contentBeforeEdit: wrappedHighlightedPre({ value: "abc" }),
                     stepFunction: testEnterInCodeBlock(3), // "abc[]"
-                    contentAfterEdit: highlightedPre({
+                    contentAfterEdit: wrappedHighlightedPre({
                         value: "abc\n",
                         preHtml: "abc<br><br>",
                         textareaRange: 4, // "abc\n[]"
