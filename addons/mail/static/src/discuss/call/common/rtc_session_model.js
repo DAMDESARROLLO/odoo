@@ -1,6 +1,7 @@
 import { fields, Record } from "@mail/core/common/record";
 import { Deferred } from "@web/core/utils/concurrency";
 
+<<<<<<< 703b92e345dc886bfa85ff6d3d9749f91eb6f9e3
 /**
  * @typedef {object} ServerSessionInfo
  * @property {boolean} [is_camera_on]
@@ -19,6 +20,19 @@ import { Deferred } from "@web/core/utils/concurrency";
  * @property {boolean} [isScreenSharingOn]
  */
 
+||||||| e461c78eb07db0e086c0fe1d7f223cf226a2fe86
+=======
+/**
+ * @typedef {object} SessionInfo
+ * @property {boolean} [isSelfMuted]
+ * @property {boolean} [isDeaf]
+ * @property {boolean} [isTalking]
+ * @property {boolean} [isRaisingHand]
+ * @property {boolean} [isCameraOn]
+ * @property {boolean} [isScreenSharingOn]
+ */
+
+>>>>>>> b19fc87895dd02a2531352888a97e6cfaecc2765
 export class RtcSession extends Record {
     static _name = "discuss.channel.rtc.session";
     static id = "id";
