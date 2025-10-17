@@ -60,6 +60,7 @@ export class CalendarArchParser {
             (quickCreate && parseInt(xmlDoc.getAttribute("quick_create_view_id"), 10)) || null;
         const showDatePicker = exprToBoolean(xmlDoc.getAttribute("show_date_picker"), true);
         const showUnusualDays = exprToBoolean(xmlDoc.getAttribute("show_unusual_days"));
+        const openDateStop = exprToBoolean(xmlDoc.getAttribute("open_date_stop"), false);
 
         const popoverFieldNodes = {};
         const filtersInfo = {};
@@ -149,6 +150,7 @@ export class CalendarArchParser {
             scales,
             showUnusualDays,
             showDatePicker,
+            openDateStop,
         };
     }
 }

@@ -585,14 +585,22 @@ export class CalendarModel extends Model {
      * @protected
      */
     computeRangeDomain(data) {
-        const { fieldMapping } = this.meta;
+        const { fieldMapping, openDateStop } = this.meta;
         const serializeFn = this.dateStartType === "date" ? serializeDate : serializeDateTime;
         const formattedEnd = serializeFn(data.range.end);
         const formattedStart = serializeFn(data.range.start);
-        return [
-            [fieldMapping.date_start, "<=", formattedEnd],
-            [fieldMapping.date_stop, ">=", formattedStart]
-        ];
+
+        const domain = [[fieldMapping.date_start, "<=", formattedEnd]];
+        if (openDateStop) {
+            domain.push(
+                "|",
+                [fieldMapping.date_stop, ">=", formattedStart],
+                [fieldMapping.date_stop, "=", false],
+            );
+        } else {
+            domain.push([fieldMapping.date_stop, ">=", formattedStart]);
+        }
+        return domain;
     }
 
     //--------------------------------------------------------------------------
@@ -637,7 +645,7 @@ export class CalendarModel extends Model {
         const rawRecords = await this.fetchRecords(data);
         const records = {};
         for (const rawRecord of rawRecords) {
-            records[rawRecord.id] = this.normalizeRecord(rawRecord);
+            records[rawRecord.id] = this.normalizeRecord(rawRecord, data);
         }
         return records;
     }
@@ -645,8 +653,8 @@ export class CalendarModel extends Model {
      * @protected
      * @param {Record<string, any>} rawRecord
      */
-    normalizeRecord(rawRecord) {
-        const { fields, fieldMapping, isTimeHidden } = this.meta;
+    normalizeRecord(rawRecord, data) {
+        const { fields, fieldMapping, isTimeHidden, openDateStop } = this.meta;
 
         const startType = fields[fieldMapping.date_start].type;
         const isAllDay =
@@ -659,11 +667,17 @@ export class CalendarModel extends Model {
 
         let end = start;
         let endType = startType;
-        if (fieldMapping.date_stop) {
+        let isEndOpen = false;
+        if (fieldMapping.date_stop && (rawRecord[fieldMapping.date_stop] || openDateStop)) {
             endType = fields[fieldMapping.date_stop].type;
-            end = isAllDay
-                ? deserializeDate(rawRecord[fieldMapping.date_stop])
-                : deserializeDateTime(rawRecord[fieldMapping.date_stop]);
+            if (rawRecord[fieldMapping.date_stop]) {
+                end = isAllDay
+                    ? deserializeDate(rawRecord[fieldMapping.date_stop])
+                    : deserializeDateTime(rawRecord[fieldMapping.date_stop]);
+            } else if (openDateStop) {
+                end = data.range.end; // TODO: should is care about isAllDay
+                isEndOpen = true;
+            }
         }
 
         if (isAllDay) {
@@ -695,6 +709,7 @@ export class CalendarModel extends Model {
             startType,
             end,
             endType,
+            isEndOpen,
             duration,
             colorIndex,
             isHatched: rawRecord["is_hatched"] || false,

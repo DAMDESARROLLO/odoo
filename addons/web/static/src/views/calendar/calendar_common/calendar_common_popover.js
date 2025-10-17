@@ -76,8 +76,8 @@ export class CalendarCommonPopover extends Component {
 
     computeDateTimeAndDuration() {
         const record = this.props.record;
-        const { start, end } = record;
-        const isSameDay = start.hasSame(end, "day");
+        const { start, end, isEndOpen } = record;
+        const isSameDay = !isEndOpen && start.hasSame(end, "day");
 
         if (!record.isTimeHidden && !record.isAllDay && isSameDay) {
             const timeFormat = is24HourFormat() ? "HH:mm" : "hh:mm a";
@@ -97,9 +97,13 @@ export class CalendarCommonPopover extends Component {
         }
 
         if (!this.props.model.isDateHidden) {
-            this.date = getFormattedDateSpan(start, end);
+            if (!isEndOpen) {
+                this.date = getFormattedDateSpan(start, end);
+            } else {
+                this.date = start.toFormat("DDD") + " -";
+            }
 
-            if (record.isAllDay) {
+            if (!isEndOpen && record.isAllDay) {
                 if (isSameDay) {
                     this.dateDuration = _t("All day");
                 } else {
