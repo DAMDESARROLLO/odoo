@@ -1739,9 +1739,27 @@ export class PosStore extends WithLazyGetterTrap {
             this.printOptions
         );
         if (!printBillActionTriggered) {
+<<<<<<< a7489557f04ab2d617996ed56e7647c5fb7cbed1
             order.nb_print = order.nb_print ? order.nb_print + 1 : 1;
             if (typeof order.id === "number" && result) {
                 await this.data.write("pos.order", [order.id], { nb_print: order.nb_print });
+||||||| db9053adcfb36d9d522079c4b3fd03ae2c7a6504
+            order.nb_print = order.nb_print ? order.nb_print + 1 : 1;
+            if (order.isSynced && result) {
+                await this.data.write("pos.order", [order.id], { nb_print: order.nb_print });
+=======
+            if (result) {
+                const count = order.nb_print ? order.nb_print + 1 : 1;
+                if (order.isSynced) {
+                    const wasDirty = order.isDirty();
+                    await this.data.write("pos.order", [order.id], { nb_print: count });
+                    if (!wasDirty) {
+                        order._dirty = false;
+                    }
+                } else {
+                    order.nb_print = count;
+                }
+>>>>>>> 8554918304f1e1244fc74f570d22321dc5abb885
             }
         } else if (!order.nb_print) {
             order.nb_print = 0;
