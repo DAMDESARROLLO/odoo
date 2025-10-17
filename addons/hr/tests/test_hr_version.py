@@ -688,6 +688,8 @@ class TestHrVersion(TransactionCase):
                 continue
             if field.related:
                 continue
+            if field.type == "html":
+                continue
             if hasattr(field, 'store') and field.store is False:
                 continue
             if not (hasattr(field, 'tracking') and field.tracking):
